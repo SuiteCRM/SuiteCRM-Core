@@ -7477,16 +7477,16 @@
         },
         {
             "name": "symfony/amazon-sqs-messenger",
-            "version": "v6.4.26",
+            "version": "v6.4.49",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/amazon-sqs-messenger.git",
-                "reference": "e9299df3b4931a70d88db33d8db94a83923ab9b8"
+                "reference": "af55a062df5a47b02e180f2611da9ca8cf9f3fe5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/amazon-sqs-messenger/zipball/e9299df3b4931a70d88db33d8db94a83923ab9b8",
-                "reference": "e9299df3b4931a70d88db33d8db94a83923ab9b8",
+                "url": "https://api.github.com/repos/symfony/amazon-sqs-messenger/zipball/af55a062df5a47b02e180f2611da9ca8cf9f3fe5",
+                "reference": "af55a062df5a47b02e180f2611da9ca8cf9f3fe5",
                 "shasum": ""
             },
             "require": {
@@ -7531,7 +7531,7 @@
             "description": "Symfony Amazon SQS extension Messenger Bridge",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/amazon-sqs-messenger/tree/v6.4.26"
+                "source": "https://github.com/symfony/amazon-sqs-messenger/tree/v6.4.49"
             },
             "funding": [
                 {
@@ -7551,7 +7551,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2025-09-11T09:57:09+00:00"
+            "time": "2026-10-15T14:18:10+00:00"
         },
         {
             "name": "symfony/amqp-messenger",

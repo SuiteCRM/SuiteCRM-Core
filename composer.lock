@@ -11654,16 +11654,16 @@
         },
         {
             "name": "symfony/rate-limiter",
-            "version": "v6.4.33",
+            "version": "v6.4.49",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/rate-limiter.git",
-                "reference": "af9b8b74931fcbbb2437a7b283a824447a1e324f"
+                "reference": "3705e61b30413c9d4b396142bb58e6312f435025"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/rate-limiter/zipball/af9b8b74931fcbbb2437a7b283a824447a1e324f",
-                "reference": "af9b8b74931fcbbb2437a7b283a824447a1e324f",
+                "url": "https://api.github.com/repos/symfony/rate-limiter/zipball/3705e61b30413c9d4b396142bb58e6312f435025",
+                "reference": "3705e61b30413c9d4b396142bb58e6312f435025",
                 "shasum": ""
             },
             "require": {
@@ -11705,7 +11705,7 @@
                 "rate-limiter"
             ],
             "support": {
-                "source": "https://github.com/symfony/rate-limiter/tree/v6.4.33"
+                "source": "https://github.com/symfony/rate-limiter/tree/v6.4.49"
             },
             "funding": [
                 {
@@ -11725,7 +11725,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-01-23T22:00:45+00:00"
+            "time": "2026-10-20T07:12:46+00:00"
         },
         {
             "name": "symfony/redis-messenger",

@@ -9788,16 +9788,16 @@
         },
         {
             "name": "symfony/ldap",
-            "version": "v6.4.32",
+            "version": "v6.4.38",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/ldap.git",
-                "reference": "d08523adb31588c482dedceb0be1333c4c448072"
+                "reference": "f34c07de3e4654d30f96b5ea8e28ec6583f899c6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/ldap/zipball/d08523adb31588c482dedceb0be1333c4c448072",
-                "reference": "d08523adb31588c482dedceb0be1333c4c448072",
+                "url": "https://api.github.com/repos/symfony/ldap/zipball/f34c07de3e4654d30f96b5ea8e28ec6583f899c6",
+                "reference": "f34c07de3e4654d30f96b5ea8e28ec6583f899c6",
                 "shasum": ""
             },
             "require": {
@@ -9844,7 +9844,7 @@
                 "ldap"
             ],
             "support": {
-                "source": "https://github.com/symfony/ldap/tree/v6.4.32"
+                "source": "https://github.com/symfony/ldap/tree/v6.4.38"
             },
             "funding": [
                 {
@@ -9864,7 +9864,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-01-13T19:42:50+00:00"
+            "time": "2026-05-02T08:14:52+00:00"
         },
         {
             "name": "symfony/lock",

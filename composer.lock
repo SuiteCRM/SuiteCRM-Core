@@ -11729,16 +11729,16 @@
         },
         {
             "name": "symfony/redis-messenger",
-            "version": "v6.4.26",
+            "version": "v6.4.49",
             "source": {
                 "type": "git",
                 "url": "https://github.com/symfony/redis-messenger.git",
-                "reference": "2f34ac23ca8875a7600e68b5b6b76fab663dbc94"
+                "reference": "6ee4b0f1c68c77679c5190af3d9966a98ce8cdc7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/symfony/redis-messenger/zipball/2f34ac23ca8875a7600e68b5b6b76fab663dbc94",
-                "reference": "2f34ac23ca8875a7600e68b5b6b76fab663dbc94",
+                "url": "https://api.github.com/repos/symfony/redis-messenger/zipball/6ee4b0f1c68c77679c5190af3d9966a98ce8cdc7",
+                "reference": "6ee4b0f1c68c77679c5190af3d9966a98ce8cdc7",
                 "shasum": ""
             },
             "require": {
@@ -11776,7 +11776,7 @@
             "description": "Symfony Redis extension Messenger Bridge",
             "homepage": "https://symfony.com",
             "support": {
-                "source": "https://github.com/symfony/redis-messenger/tree/v6.4.26"
+                "source": "https://github.com/symfony/redis-messenger/tree/v6.4.49"
             },
             "funding": [
                 {
@@ -11796,7 +11796,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2025-09-07T11:30:28+00:00"
+            "time": "2026-10-28T07:52:10+00:00"
         },
         {
             "name": "symfony/routing",

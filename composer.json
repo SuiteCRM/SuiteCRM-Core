@@ -136,7 +136,7 @@
     "voku/anti-xss": "^4.1",
     "webonyx/graphql-php": "^15.0",
     "wikimedia/composer-merge-plugin": "^2.0",
-    "zbateson/mail-mime-parser": "^2.4",
+    "zbateson/mail-mime-parser": "4.0.9 as 2.4.1",
     "zf1s/zend-oauth": "^1.15",
     "zf1s/zend-search-lucene": "^1.15"
   },

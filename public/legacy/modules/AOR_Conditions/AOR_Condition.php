@@ -80,6 +80,8 @@ class AOR_Condition extends Basic
 
     public function save_lines($post_data, $parent, $key = '')
     {
+        global $app_list_strings;
+
         require_once('modules/AOW_WorkFlow/aow_utils.php');
 
         $postData = null;
@@ -105,14 +107,28 @@ class AOR_Condition extends Basic
                         if (is_array($post_data[$key . $field_name][$i])) {
                             switch ($condition->value_type) {
                                 case 'Date':
-                                    $post_data[$key . $field_name][$i] = base64_encode(serialize($post_data[$key . $field_name][$i]));
+                                    $dateParams = $post_data[$key . $field_name][$i];
+                                    if (isset($dateParams[2])) {
+                                        $dateParams[2] = (int)filter_var($dateParams[2], FILTER_VALIDATE_INT);
+                                    }
+                                    $dateUnits = array_filter(
+                                        array_keys($app_list_strings['aow_date_type_list'] ?? array()),
+                                        function ($unit) {
+                                            return is_string($unit) && preg_match('/^[a-z_]+$/', $unit) === 1;
+                                        }
+                                    );
+                                    if (isset($dateParams[3]) && !in_array($dateParams[3], $dateUnits, true)) {
+                                        $dateParams[3] = 'day';
+                                    }
+                                    $post_data[$key . $field_name][$i] = base64_encode(serialize($dateParams));
                                     break;
                                 default:
                                     $post_data[$key . $field_name][$i] = encodeMultienumValue($post_data[$key . $field_name][$i]);
                             }
                         } else {
                             if ($field_name == 'value' && $post_data[$key . 'value_type'][$i] === 'Value') {
-                                $post_data[$key . $field_name][$i] = fixUpFormatting($_REQUEST['report_module'], $condition->field, $post_data[$key . $field_name][$i]);
+                                $conditionModule = getRelatedModule($_REQUEST['report_module'], implode(':', (array)unserialize(base64_decode($condition->module_path), ['allowed_classes' => false])));
+                                $post_data[$key . $field_name][$i] = fixUpFormatting($conditionModule, $condition->field, $post_data[$key . $field_name][$i]);
                             } else {
                                 if ($field_name == 'parameter') {
                                     $post_data[$key . $field_name][$i] = isset($post_data[$key . $field_name][$i]);
@@ -128,6 +144,10 @@ class AOR_Condition extends Basic
                                 throw new Exception('a closure parenthesis has no starter pair');
                             }
                             $condition->parenthesis = array_pop($lastParenthesisStartConditionIds);
+                        } elseif ($field_name === 'logic_op') {
+                            $condition->$field_name = in_array($post_data[$key . $field_name][$i], array('AND', 'OR'), true)
+                                ? $post_data[$key . $field_name][$i]
+                                : 'AND';
                         } else {
                             $condition->$field_name = $post_data[$key . $field_name][$i];
                         }

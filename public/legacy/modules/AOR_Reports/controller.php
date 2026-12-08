@@ -85,7 +85,7 @@ class AOR_ReportsController extends SugarController
 
         $offset = !empty($_REQUEST['offset']) ? $_REQUEST['offset'] : 0;
         $group = !empty($_REQUEST['group']) ? $_REQUEST['group'] : '';
-        $this->bean->user_parameters = requestToUserParameters();
+        $this->bean->user_parameters = requestToUserParameters($this->bean);
         echo $this->bean->build_group_report($offset, true, array(), $group);
 
         die();
@@ -151,11 +151,16 @@ class AOR_ReportsController extends SugarController
         $prospectList = BeanFactory::newBean('ProspectLists');
         $prospectList->retrieve($_REQUEST['prospect_id']);
 
+        if (empty($prospectList->id) || !$prospectList->ACLAccess('edit')) {
+            ACLController::displayNoAccess(true);
+            sugar_cleanup(true);
+        }
+
         $module = new $beanList[$this->bean->report_module]();
 
         $key = Relationship::retrieve_by_modules($this->bean->report_module, 'ProspectLists', $GLOBALS['db']);
         if (!empty($key)) {
-            $this->bean->user_parameters = requestToUserParameters();
+            $this->bean->user_parameters = requestToUserParameters($this->bean);
             $sql = $this->bean->build_report_query();
             $result = $this->bean->db->query($sql);
             $beans = array();

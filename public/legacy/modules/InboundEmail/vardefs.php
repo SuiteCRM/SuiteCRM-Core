@@ -371,6 +371,7 @@ $dictionary['InboundEmail'] = [
             'name' => 'port',
             'vname' => 'LBL_SERVER_PORT',
             'type' => 'int',
+            'disable_num_format' => true,
             'len' => '5',
             'default' => '143',
             'required' => true,
@@ -380,7 +381,7 @@ $dictionary['InboundEmail'] = [
             'importable' => false,
             'exportable' => false,
             'unified_search' => false,
-            'validation' => ['type' => 'range', 'min' => '110', 'max' => '65535'],
+            'validation' => ['type' => 'range', 'min' => '1', 'max' => '65535'],
             'comment' => 'Port used to access mail server'
         ],
         'service' => [

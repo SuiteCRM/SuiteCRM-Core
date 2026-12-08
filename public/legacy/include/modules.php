@@ -297,6 +297,8 @@ $adminOnlyList = [
     'jjwg_Address_Cache' => ['all' => 1],
     'SugarFeed' => ['adminsettings' => 1],
     'jjwg_Maps' => ['geocoded_counts' => 1, 'geocoding_test' => 1, 'config' => 1],
+    'SchedulersJobs' => ['all' => 1],
+    'ModuleBuilder' => ['all' => 1],
 ];
 
 $modInvisList[] = 'ACL';

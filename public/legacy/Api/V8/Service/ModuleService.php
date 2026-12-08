@@ -4,6 +4,7 @@ namespace Api\V8\Service;
 
 use Api\V8\BeanDecorator\BeanListResponse;
 use Api\V8\BeanDecorator\BeanManager;
+use Api\V8\Helper\ModuleAccessChecker;
 use Api\V8\JsonApi\Helper\AttributeObjectHelper;
 use Api\V8\JsonApi\Helper\PaginationObjectHelper;
 use Api\V8\JsonApi\Helper\RelationshipObjectHelper;
@@ -48,21 +49,29 @@ class ModuleService
     protected $paginationHelper;
 
     /**
+     * @var ModuleAccessChecker
+     */
+    protected $moduleAccessChecker;
+
+    /**
      * @param BeanManager $beanManager
      * @param AttributeObjectHelper $attributeHelper
      * @param RelationshipObjectHelper $relationshipHelper
      * @param PaginationObjectHelper $paginationHelper
+     * @param ModuleAccessChecker $moduleAccessChecker
      */
     public function __construct(
         BeanManager $beanManager,
         AttributeObjectHelper $attributeHelper,
         RelationshipObjectHelper $relationshipHelper,
-        PaginationObjectHelper $paginationHelper
+        PaginationObjectHelper $paginationHelper,
+        ModuleAccessChecker $moduleAccessChecker
     ) {
         $this->beanManager = $beanManager;
         $this->attributeHelper = $attributeHelper;
         $this->relationshipHelper = $relationshipHelper;
         $this->paginationHelper = $paginationHelper;
+        $this->moduleAccessChecker = $moduleAccessChecker;
     }
 
     /**
@@ -73,18 +82,19 @@ class ModuleService
      */
     public function getRecord(GetModuleParams $params, $path)
     {
+        $module = $this->beanManager->resolveModuleName($params->getModuleName());
         $fields = $params->getFields();
         $bean = $this->beanManager->getBeanSafe(
-            $params->getModuleName(),
+            $module,
             $params->getId()
         );
 
-        $this->assertSelfOrAdmin($params->getModuleName(), $bean->id);
-        if ($params->getModuleName() === 'Employees' && !isTrue($bean->show_on_employees)) {
+        $this->assertSelfOrAdmin($module, $bean->id);
+        if ($module === 'Employees' && !isTrue($bean->show_on_employees)) {
             throw new AccessDeniedException();
         }
 
-        if (!$bean->ACLAccess('view')) {
+        if (!$bean->ACLAccess('view') || !$this->moduleAccessChecker->canReadThroughParent($bean)) {
             throw new AccessDeniedException();
         }
 
@@ -107,7 +117,7 @@ class ModuleService
         $beanResult = [];
         global $db, $current_user;
         // this whole method should split into separated classes later
-        $module = $params->getModuleName();
+        $module = $this->beanManager->resolveModuleName($params->getModuleName());
 
         $orderBy = $params->getSort();
         $where = $params->getFilter();
@@ -116,9 +126,7 @@ class ModuleService
         $size = $params->getPage()->getSize();
         $number = $params->getPage()->getNumber();
 
-        $bean = $this->beanManager->newBeanSafe(
-            $params->getModuleName()
-        );
+        $bean = $this->beanManager->newBeanSafe($module);
 
         if (!$bean->ACLAccess('view')) {
             throw new AccessDeniedException();
@@ -134,9 +142,14 @@ class ModuleService
             $where = $where !== '' ? "($where) AND $visibleClause" : $visibleClause;
         }
 
+        $parentClause = $this->moduleAccessChecker->listWhereThroughParent($bean);
+        if ($parentClause !== '') {
+            $where = $where !== '' ? "($where) AND $parentClause" : $parentClause;
+        }
+
         // negative numbers are validated in params
         $offset = $number !== 0 ? ($number - 1) * $size : $number;
-        $realRowCount = $this->beanManager->countRecords($module, $where);
+        $realRowCount = $this->beanManager->countRecords($module, $where, $bean);
         $limit = $size === BeanManager::DEFAULT_ALL_RECORDS ? BeanManager::DEFAULT_LIMIT : $size;
         $deleted = $params->getDeleted();
 
@@ -174,6 +187,12 @@ class ModuleService
             } else {
                 $whereAuto = '' . $bean->table_name . ' .deleted=1';
             }
+
+            $accessWhere = $bean->buildAccessWhere('list');
+            if (!empty($accessWhere)) {
+                $whereAuto .= ' AND ' . $accessWhere;
+            }
+
             if ($where !== '') {
                 $where = ' where (' . $where . ') AND ' . $whereAuto . '';
             } else {
@@ -191,7 +210,7 @@ class ModuleService
                 $query .= ' ORDER BY ' . $order_by;
             }
 
-            $result = $bean->process_list_query($query, $offset, $limit, -1, $where);
+            $result = $bean->process_list_query($query, $offset, $limit, $size, $where);
             $beanResult['row_count'] = $result['row_count'];
             $beanList = [];
 
@@ -217,7 +236,7 @@ class ModuleService
         $beanArray = [];
         foreach ($beanListResponse->getBeans() as $bean) {
             $bean = $this->beanManager->getBeanSafe(
-                $params->getModuleName(),
+                $module,
                 $bean->id
             );
             $beanArray[] = $bean;
@@ -261,7 +280,7 @@ class ModuleService
      */
     public function createRecord(CreateModuleParams $params, Request $request)
     {
-        $module = $params->getData()->getType();
+        $module = $this->beanManager->resolveModuleName($params->getData()->getType());
         $id = $params->getData()->getId();
         $attributes = $params->getData()->getAttributes();
 
@@ -279,7 +298,7 @@ class ModuleService
 
         $bean = $this->beanManager->newBeanSafe($module);
 
-        if (!$bean->ACLAccess('save')) {
+        if (!$bean->ACLAccess('save') || $this->moduleAccessChecker->isReadOnly($bean)) {
             throw new AccessDeniedException();
         }
 
@@ -288,6 +307,7 @@ class ModuleService
             $bean->new_with_id = true;
         }
 
+        unset($attributes['id']);
         $this->setRecordUpdateParams($bean, $attributes);
         $fileUpload = $this->processAttributes($bean, $attributes);
 
@@ -389,13 +409,11 @@ class ModuleService
     {
         global $sugar_config, $log;
 
-        $module = 'Notes';
-        if (!empty($attributes['moduleName'])) {
-            $module = $attributes['moduleName'];
-            unset($attributes['moduleName']);
+        if (!(new \SuiteCRM\Utility\SuiteValidator())->isValidId((string) $beanId)) {
+            throw new Exception('File upload failed: invalid record id.');
         }
-        BeanFactory::unregisterBean($module, $beanId);
-        $bean = $this->beanManager->getBeanSafe($module, $beanId);
+        BeanFactory::unregisterBean('Notes', $beanId);
+        $bean = $this->beanManager->getBeanSafe('Notes', $beanId);
 
         // Write file to upload dir
         try {
@@ -441,7 +459,7 @@ class ModuleService
      */
     public function updateRecord(UpdateModuleParams $params, Request $request)
     {
-        $module = $params->getData()->getType();
+        $module = $this->beanManager->resolveModuleName($params->getData()->getType());
         $id = $params->getData()->getId();
         $attributes = $params->getData()->getAttributes();
         unset(
@@ -460,7 +478,7 @@ class ModuleService
             $this->assertAdmin($module);
         }
 
-        if (!$bean->ACLAccess('save')) {
+        if (!$bean->ACLAccess('save') || $this->moduleAccessChecker->isReadOnly($bean)) {
             throw new AccessDeniedException();
         }
 
@@ -472,7 +490,7 @@ class ModuleService
         $fileUpload = $this->processAttributes($bean, $attributes);
         $bean->save();
 
-        if ($fileUpload) {
+        if ($fileUpload && $bean->module_dir === 'Notes') {
             $this->addFileToNote($bean->id, $attributes);
         }
         $bean->retrieve($bean->id);
@@ -540,16 +558,17 @@ class ModuleService
      */
     public function deleteRecord(DeleteModuleParams $params)
     {
-        $this->assertAdmin($params->getModuleName());
+        $module = $this->beanManager->resolveModuleName($params->getModuleName());
+        $this->assertAdmin($module);
 
         $bean = $this->beanManager->getBeanSafe(
-            $params->getModuleName(),
+            $module,
             $params->getId()
         );
 
-        $this->assertNotSelf($params->getModuleName(), $bean->id);
+        $this->assertNotSelf($module, $bean->id);
 
-        if (!$bean->ACLAccess('delete')) {
+        if (!$bean->ACLAccess('delete') || $this->moduleAccessChecker->isReadOnly($bean)) {
             throw new AccessDeniedException();
         }
 

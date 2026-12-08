@@ -349,6 +349,11 @@ class SavedSearch extends SugarBean
 
         $this->retrieveSavedSearch($id);
 
+        if (empty($this->contents['search_module'])) {
+            SugarApplication::headerRedirect('Location: index.php?action=index&module=Home');
+            die();
+        }
+
         $header = 'Location: index.php?action=index&module=';
 
         $saved_search_name = '';
@@ -405,6 +410,10 @@ class SavedSearch extends SugarBean
         global $current_user, $currentModule;
         $db = DBManagerFactory::getInstance();
 
+        if (!$this->currentUserCanAccess($id)) {
+            return '';
+        }
+
         $query = 'SELECT id, name, contents, search_module FROM saved_search
 				  WHERE
 				  	id = \'' . $id . '\'';
@@ -429,7 +438,9 @@ class SavedSearch extends SugarBean
 
     public function handleDelete($id)
     {
-        $this->mark_deleted($id);
+        if ($this->currentUserCanAccess($id)) {
+            $this->mark_deleted($id);
+        }
 
         $requestSearchModule = null;
         if (isset($_REQUEST['search_module'])) {
@@ -448,7 +459,7 @@ class SavedSearch extends SugarBean
         global $current_user, $timedate;
 
         $focus = BeanFactory::newBean('SavedSearch');
-        if ($id) {
+        if ($id && $this->currentUserCanAccess($id)) {
             $focus->retrieve($id);
         }
 
@@ -587,8 +598,27 @@ class SavedSearch extends SugarBean
 
     public function retrieveSavedSearch($id)
     {
+        if (!$this->currentUserCanAccess($id)) {
+            $this->contents = array();
+            return;
+        }
         parent::retrieve($id);
         $this->contents = $this->decodeContents($this->contents);
+    }
+
+    protected function currentUserCanAccess($id)
+    {
+        global $current_user;
+
+        if (is_admin($current_user)) {
+            return true;
+        }
+
+        $owner = $this->db->getOne(
+            'SELECT assigned_user_id FROM saved_search WHERE id = ' . $this->db->quoted($id) . ' AND deleted = 0'
+        );
+
+        return empty($owner) || $owner === $current_user->id;
     }
 
     public function populateRequest()

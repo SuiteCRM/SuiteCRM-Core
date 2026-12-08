@@ -200,6 +200,10 @@ if (empty($GLOBALS['installing']) && !empty($sugar_config['dbconfig']['db_name']
         session_save_path($sugar_config['session_dir']);
     }
 
+    if (!headers_sent()) {
+        ini_set('session.cookie_samesite', 'Lax');
+    }
+
     SugarApplication::preLoadLanguages();
 
     $timedate = TimeDate::getInstance();

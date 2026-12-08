@@ -27,7 +27,10 @@
 
 namespace Api\V8\Helper;
 
-use ACLController;
+use ACLAction;
+use Api\V8\BeanDecorator\BeanManager;
+use BeanFactory;
+use SugarBean;
 use SuiteCRM\Exception\NotAllowedException;
 
 /**
@@ -37,6 +40,28 @@ use SuiteCRM\Exception\NotAllowedException;
 #[\AllowDynamicProperties]
 class ModuleAccessChecker
 {
+    private const READABLE_BY_ALL = ['Currencies'];
+
+    /**
+     * @var BeanManager
+     */
+    private $beanManager;
+
+    /**
+     * @var \ParentAccessResolver
+     */
+    private $parentAccess;
+
+    /**
+     * @param BeanManager $beanManager
+     */
+    public function __construct(BeanManager $beanManager)
+    {
+        $this->beanManager = $beanManager;
+        require_once 'data/ParentAccessResolver.php';
+        $this->parentAccess = new \ParentAccessResolver();
+    }
+
     /**
      * @param string $module
      * @throws NotAllowedException
@@ -45,9 +70,16 @@ class ModuleAccessChecker
     {
         global $current_user, $adminOnlyList;
 
-        // not in $moduleList, so the tab check below would reject it for everyone; row/field-level
-        // enforcement happens in ModuleService instead
+        $module = $this->beanManager->resolveModuleName($module);
+
+        // ahead of the ACL check, which rejects Employees as it has no ACL actions; ModuleService
+        // enforces the self/admin rules for both
         if ($module === 'Users' || $module === 'Employees') {
+            return;
+        }
+
+        // ahead of $adminOnlyList, which also lists Currencies to keep its admin screens admin-only
+        if (in_array($module, self::READABLE_BY_ALL, true)) {
             return;
         }
 
@@ -59,11 +91,61 @@ class ModuleAccessChecker
             return;
         }
 
-        $modules = query_module_access_list($current_user);
-        ACLController::filterModuleList($modules, false);
+        if ($current_user->isAdmin()) {
+            return;
+        }
 
-        if (!in_array($module, $modules, true)) {
+        $bean = BeanFactory::newBean($module);
+        if ($bean instanceof SugarBean && $this->parentAccess->getParentModules($bean)) {
+            if (!$this->parentAccess->getAccessibleParentModules($bean, $current_user)) {
+                throw new NotAllowedException('The API user does not have access to this module.');
+            }
+
+            return;
+        }
+
+        if (ACLAction::getUserAccessLevel($current_user->id, $module, 'access') < ACL_ALLOW_ENABLED) {
             throw new NotAllowedException('The API user does not have access to this module.');
         }
+    }
+
+    /**
+     * @param SugarBean $bean
+     * @return bool
+     */
+    public function canReadThroughParent(SugarBean $bean): bool
+    {
+        return !$this->parentAccess->getParentModules($bean) || $this->parentAccess->aclAccess($bean, 'view');
+    }
+
+    /**
+     * @param SugarBean $bean
+     * @return bool
+     */
+    public function isReadOnly(SugarBean $bean): bool
+    {
+        global $current_user;
+
+        if ($current_user->isAdmin()) {
+            return false;
+        }
+
+        return in_array($bean->module_name, self::READABLE_BY_ALL, true)
+            || $this->parentAccess->getParentModules($bean);
+    }
+
+    /**
+     * @param SugarBean $bean
+     * @return string
+     */
+    public function listWhereThroughParent(SugarBean $bean): string
+    {
+        global $current_user;
+
+        if (!$this->parentAccess->getParentModules($bean)) {
+            return '';
+        }
+
+        return $this->parentAccess->accessWhere($bean, 'list', $current_user);
     }
 }

@@ -650,7 +650,7 @@ class UserViewHelper
 
         $ut = $this->bean->getPreference('ut') ?? '0';
 
-        if ($ut === '0') {
+        if (empty($ut)) {
             $this->ss->assign('PROMPTTZ', ' checked');
         }
 

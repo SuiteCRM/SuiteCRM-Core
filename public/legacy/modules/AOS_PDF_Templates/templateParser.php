@@ -31,11 +31,13 @@ use SuiteCRM\Utility\SuiteValidator as SuiteValidator;
 #[\AllowDynamicProperties]
 class templateParser
 {
+    public const DOLLAR_PLACEHOLDER = "\0DLR\0";
+
     public static function parse_template($string, $bean_arr, $userFormat = false)
     {
         foreach ($bean_arr as $bean_name => $bean_id) {
             $focus = BeanFactory::getBean($bean_name, $bean_id);
-            $string = templateParser::parse_template_bean($string, $focus->table_name, $focus, $userFormat);
+            $string = templateParser::parse_template_bean($string, $focus->table_name, $focus, false, $userFormat);
 
             foreach ($focus->field_defs as $focus_name => $focus_arr) {
                 if ($focus_arr['type'] == 'relate') {
@@ -52,12 +54,12 @@ class templateParser
                             continue;
                         }
 
-                        $string = templateParser::parse_template_bean($string, $focus_arr['name'], $relate_focus, $userFormat);
+                        $string = templateParser::parse_template_bean($string, $focus_arr['name'], $relate_focus, false, $userFormat);
                     }
                 }
             }
         }
-        return $string;
+        return str_replace(templateParser::DOLLAR_PLACEHOLDER, '$', (string) $string);
     }
 
     /**
@@ -67,13 +69,16 @@ class templateParser
      * @return mixed
      * @throws Exception
      */
-    public static function parse_template_bean($string, $key, &$focus, $userFormat = false)
+    public static function parse_template_bean($string, $key, &$focus, $restoreDollars = true, $userFormat = false)
     {
         global $app_strings, $sugar_config, $locale, $current_user;
         $repl_arr = array();
         $isValidator = new SuiteValidator();
 
         foreach ($focus->field_defs as $field_def) {
+            if (!empty($field_def['sensitive'])) {
+                continue;
+            }
             if (isset($field_def['name']) && $field_def['name'] != '') {
                 $fieldName = $field_def['name'];
 
@@ -202,7 +207,7 @@ class templateParser
                 }
             }
             if ($value != '' && is_string($value)) {
-                $string = str_replace("\$$name", $value, (string) $string);
+                $string = str_replace("\$$name", str_replace('$', templateParser::DOLLAR_PLACEHOLDER, $value), (string) $string);
             } elseif (strpos($name, 'address') > 0) {
                 $string = str_replace("\$$name<br />", '', (string) $string);
                 $string = str_replace("\$$name <br />", '', $string);
@@ -210,6 +215,10 @@ class templateParser
             } else {
                 $string = str_replace("\$$name", '&nbsp;', (string) $string);
             }
+        }
+
+        if ($restoreDollars) {
+            $string = str_replace(templateParser::DOLLAR_PLACEHOLDER, '$', (string) $string);
         }
 
         return $string;

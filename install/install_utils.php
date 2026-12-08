@@ -1033,6 +1033,10 @@ EOQ;
     RewriteRule ^cache/jsLanguage/(\w*)/(.._..).js$ index.php?entryPoint=jslang&modulename=$1&lang=$2 [L,QSA]
     
     RewriteRule ^ep/(.*?)$ index.php?entryPoint=$1 [L,QSA]
+    
+    # Must stay above the block below: lets theme, include, custom theme/module and Survey image assets through
+    RewriteRule ^(themes|include|custom/themes|custom/modules|modules/Surveys/imgs)/ - [L]
+    RewriteRule \.(shtml|shtm|svgz?|xml)$ - [F,NC]
 
     # --------- DEPRECATED --------
     RewriteRule ^api/(.*)$ - [env=HTTP_AUTHORIZATION:%{HTTP:Authorization}]

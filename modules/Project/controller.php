@@ -124,11 +124,35 @@ class ProjectController extends SugarController
             SugarApplication::redirect('index.php');
             return;
         }
+
+        $project = BeanFactory::getBean('Project', $_POST['project_id'] ?? '');
+        if (empty($project->id) || !$project->ACLAccess('edit')) {
+            SugarApplication::appendErrorMessage(translate('LBL_NO_ACCESS', 'ACL'));
+            SugarApplication::redirect('index.php');
+            return;
+        }
+
+        $task_id = $_POST['task_id'] ?? '';
+        if ($this->IsNullOrEmptyString($task_id)) {
+            $taskBean = BeanFactory::newBean('ProjectTask');
+        } else {
+            $taskBean = BeanFactory::getBean('ProjectTask', $task_id);
+            if (empty($taskBean->id)) {
+                SugarApplication::appendErrorMessage(translate('LBL_NO_ACCESS', 'ACL'));
+                SugarApplication::redirect('index.php');
+                return;
+            }
+        }
+        if (!$taskBean->ACLAccess('edit')) {
+            SugarApplication::appendErrorMessage(translate('LBL_NO_ACCESS', 'ACL'));
+            SugarApplication::redirect('index.php');
+            return;
+        }
+
         $db = DBManagerFactory::getInstance();
         $task_name = $_POST['task_name'];
-        $project_id = $db->quote($_POST['project_id']);
+        $project_id = $db->quote($project->id);
         $override_business_hours = (int)$_POST['override_business_hours'];
-        $task_id = $_POST['task_id'] ?? '';
         $predecessor = $_POST['predecessor'];
         $rel_type = $_POST['rel_type'];
         $resource = $_POST['resource'];
@@ -150,8 +174,7 @@ class ProjectController extends SugarController
         $startdate = DateTime::createFromFormat($dateformat, $_POST['start']);
         $start = $startdate->format('Y-m-d');
 
-        //Take 1 off duration so that task displays in correct number of table cells in gantt chart.
-        $duration = $_POST['duration'] -1;
+        $duration = $_POST['duration'];
 
         $duration_unit = $_POST['unit'];
 
@@ -215,20 +238,28 @@ class ProjectController extends SugarController
                 $day = $enddate->format('l');
 
                 $h += $bhours[$day];
-                $enddate = $enddate->modify('+1 Days');
+
+                if ($duration > $h) {
+                    $enddate = $enddate->modify('+1 Days');
+                }
             }
 
             $enddate = $enddate->format('Y-m-d');
         } else {
-            while ($duration >= $d) {
+            while ($duration > $d) {
                 $day = $enddate->format('l');
 
                 if ($bhours[$day] != 0) {
                     $d += 1;
                 }
-                $enddate = $enddate->modify('+1 Days');
+
+                if ($d < $duration) {
+                    $enddate->modify('+1 day');
+                } else {
+                    break;
+                }
             }
-            $enddate = $enddate->modify('-1 Days');//readjust it back to remove 1 additional day added
+
             $enddate = $enddate->format('Y-m-d');
         }
 
@@ -315,10 +346,16 @@ class ProjectController extends SugarController
         //create object/array from json data
         $orderArray = json_decode($jArray, true);
 
+        if (!is_array($orderArray)) {
+            return;
+        }
+
         foreach ($orderArray as $id => $order_number) {
-            $task = BeanFactory::newBean('ProjectTask');
-            $task->retrieve($id);
-            $task->order_number = $order_number;
+            $task = BeanFactory::getBean('ProjectTask', $id);
+            if (empty($task->id) || !$task->ACLAccess('edit')) {
+                continue;
+            }
+            $task->order_number = (int)$order_number;
             $task->save();
         }
     }
@@ -363,7 +400,7 @@ class ProjectController extends SugarController
         $task->project_task_id = $project_task_id;
         $task->predecessors = $predecessors;
         $task->relationship_type = $rel_type;
-        $task->duration = $duration + 1; //+1 to make duration appear correct in project table
+        $task->duration = $duration;
         $task->duration_unit = $duration_unit;
         $task->assigned_user_id = $resource;
         $task->percent_complete = $percent_complete;
@@ -386,7 +423,7 @@ class ProjectController extends SugarController
         // $task->parent_task_id = $parent_task_id;
         $task->predecessors = $predecessors;
         $task->relationship_type = $rel_type;
-        $task->duration = $duration + 1; //+1 to make duration appear correct in project table
+        $task->duration = $duration;
         $task->duration_unit = $duration_unit;
         $task->assigned_user_id = $resource;
         $task->percent_complete = $percent_complete;

@@ -34,14 +34,26 @@ class BeanManager
     /**
      * @param string $module
      *
+     * @return string
+     */
+    public function resolveModuleName($module)
+    {
+        if (!\BeanFactory::getObjectName($module) && array_key_exists($module, $this->beanAliases)) {
+            return $this->beanAliases[$module];
+        }
+
+        return $module;
+    }
+
+    /**
+     * @param string $module
+     *
      * @return \SugarBean
      * @throws \InvalidArgumentException When the module is invalid.
      */
     public function newBeanSafe($module)
     {
-        if (array_key_exists($module, $this->beanAliases)) {
-            $module = $this->beanAliases[$module];
-        }
+        $module = $this->resolveModuleName($module);
 
         $bean = \BeanFactory::newBean($module);
 
@@ -62,6 +74,9 @@ class BeanManager
      */
     public function getBean($module, $id = null, array $params = [], $deleted = true)
     {
+        global $disable_date_format;
+        $disable_date_format = true;
+
         return \BeanFactory::getBean($module, $id, $params, $deleted);
     }
 
@@ -85,11 +100,8 @@ class BeanManager
             throw new \DomainException('Module id is empty when trying to get ' . $module);
         }
 
+        $module = $this->resolveModuleName($module);
         $objectName = \BeanFactory::getObjectName($module);
-        if (!$objectName && array_key_exists($module, $this->beanAliases)) {
-            $objectName = \BeanFactory::getObjectName($this->beanAliases[$module]);
-            $module = $this->beanAliases[$module];
-        }
 
         if (!$objectName) {
             throw new \DomainException(sprintf('Module with name %s is not found', $module));
@@ -244,28 +256,17 @@ class BeanManager
      *
      * @return integer
      */
-    public function countRecords($module, $where)
+    public function countRecords($module, $where, $bean = null)
     {
-        $table_name = $this->newBeanSafe($module)->getTableName();
-        $table_name_cstm = $this->newBeanSafe($module)->get_custom_table_name();
+        $entire_query = $bean->create_new_list_query("", $where,  singleSelect: true);
 
-        $join = '';
-        if ($this->db->tableExists($table_name_cstm)) {
-            $join = sprintf(
-                'LEFT JOIN %s on (%s.id = %s.id_c)',
-                $table_name_cstm,
-                $table_name,
-                $table_name_cstm,
-            );
-        }
-
+        $count_query_split = substr($entire_query, strpos($entire_query, " FROM "));
+        $count_query = "SELECT COUNT(DISTINCT {$bean->getTableName()}.id) AS cnt" . $count_query_split;
         $rowCount = $this->db->fetchRow(
             $this->db->query(
                 sprintf(
-                    "SELECT COUNT(*) AS cnt FROM %s %s %s",
-                    $table_name,
-                    $join,
-                    $where === '' ? '' : 'WHERE ' .  $where
+                    '%s',
+                    $count_query
                 )
             )
         )["cnt"];

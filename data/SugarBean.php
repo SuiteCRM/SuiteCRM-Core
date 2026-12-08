@@ -2637,6 +2637,16 @@ class SugarBean
                 ) {
                     $this->$key = purify_html($this->$key, ['HTML.ForbiddenElements' => ['iframe' => true]]);
                 }
+
+                if (
+                    isset($def['type']) && $def['type'] == 'url' &&
+                    property_exists($this, $key) &&
+                    !empty($this->$key) &&
+                    preg_match('/^\s*([a-zA-Z][a-zA-Z0-9+.-]*):\/\//', (string) $this->$key, $schemeMatch) &&
+                    !in_array(strtolower($schemeMatch[1]), ['http', 'https', 'ftp', 'ftps'], true)
+                ) {
+                    $this->$key = '';
+                }
             }
         }
     }
@@ -3651,10 +3661,10 @@ class SugarBean
     public function getOwnerWhere($user_id)
     {
         if (isset($this->field_defs['assigned_user_id'])) {
-            return " $this->table_name.assigned_user_id ='$user_id' ";
+            return " $this->table_name.assigned_user_id =" . $this->db->quoted($user_id) . " ";
         }
         if (isset($this->field_defs['created_by'])) {
-            return " $this->table_name.created_by ='$user_id' ";
+            return " $this->table_name.created_by =" . $this->db->quoted($user_id) . " ";
         }
         return '';
     }
@@ -3740,6 +3750,8 @@ class SugarBean
         $ifListForExport = false
     )
     {
+        $requiredRelateTableAliases = [];
+        $tableAliases = [];
         $selectedFields = array();
         $secondarySelectedFields = array();
         $ret_array = array();
@@ -3747,7 +3759,7 @@ class SugarBean
 
         $accessWhere = $this->buildAccessWhere('list');
         if (!empty($accessWhere)) {
-            $where .= empty($where) ? $accessWhere : ' AND ' . $accessWhere;
+            $where = empty($where) ? $accessWhere : '(' . $where . ') AND ' . $accessWhere;
         }
 
         if (!empty($params['distinct'])) {
@@ -3897,9 +3909,15 @@ class SugarBean
                     . " as $field";
                 $selectedFields[$this->db->concat($this->table_name, $data['db_concat_fields'])] = true;
             }
+
             //Custom relate field or relate fields built in module builder which have no link field associated.
             if ($data['type'] == 'relate' && (isset($data['custom_module']) || isset($data['ext2']))) {
                 $joinTableAlias = 'jt' . $jtcount;
+
+                if (isset($data['table'])) {
+                    $requiredRelateTableAliases[$joinTableAlias] = $data['table'];
+                }
+
                 $relateJoinInfo = $this->custom_fields->getRelateJoin($data, $joinTableAlias, false);
                 $ret_array['select'] .= $relateJoinInfo['select'];
                 $ret_array['from'] .= $relateJoinInfo['from'];
@@ -3968,11 +3986,15 @@ class SugarBean
                     } else {
                         $params['join_table_alias'] = 'jt' . $jtcount;
                     }
+                    if (isset($data['table'])) {
+                        $requiredRelateTableAliases[$params['join_table_alias']] = $data['table'];
+                    }
                     if (isset($data['join_link_name'])) {
                         $params['join_table_link_alias'] = $data['join_link_name'];
                     } else {
                         $params['join_table_link_alias'] = 'jtl' . $jtcount;
                     }
+
                     $join_primary = !isset($data['join_primary']) || $data['join_primary'];
 
                     $join = $this->$linkField->getJoin($params, true);
@@ -4145,6 +4167,7 @@ class SugarBean
                         }
 
                         if (!$buildWhere) {
+                            $tableAliases[$params['join_table_alias']] = $data['table'];
                             $db_field = $this->db->concat($params['join_table_alias'], $data['db_concat_fields']);
                             $where = preg_replace('/' . $data['name'] . '/', $db_field, $where);
 
@@ -4157,6 +4180,7 @@ class SugarBean
                             }
                         }
                     } else {
+                        $tableAliases[$params['join_table_alias']] = $data['table'];
                         $where = preg_replace(
                             '/(^|[\s(])' . $data['name'] . '/',
                             '${1}' . $params['join_table_alias'] . '.' . $data['rname'],
@@ -4225,6 +4249,10 @@ class SugarBean
             unset($ret_array['secondary_where']);
             unset($ret_array['secondary_from']);
             unset($ret_array['secondary_select']);
+        }
+
+        if(!empty($requiredRelateTableAliases)) {
+            $ret_array['requiredRelateTableAliases'] = $requiredRelateTableAliases;
         }
 
         if ($return_array) {
@@ -6087,7 +6115,7 @@ class SugarBean
             $query = "SELECT * FROM $table ";
             $where = "WHERE deleted = '0'  ";
             foreach ($relate_values as $name => $value) {
-                $where .= " AND $name = '$value' ";
+                $where .= " AND $name = '" . $this->db->quote($value) . "' ";
             }
             $query .= $where;
             $result = $this->db->query($query, false, "Looking For Duplicate Relationship:" . $query);
@@ -6099,9 +6127,11 @@ class SugarBean
             if (isset($data_values)) {
                 $relate_values = array_merge($relate_values, $data_values);
             }
+            $quotedValues = array_map(function ($v) {
+                return "'" . $this->db->quote((string) $v) . "'";
+            }, array_values($relate_values));
             $query = "INSERT INTO $table (id, " . implode(',', array_keys($relate_values)) . ", date_modified) " .
-                "VALUES ('" . create_guid() . "', " . "'" .
-                implode("', '", $relate_values) . "', " . $date_modified . ")";
+                "VALUES ('" . create_guid() . "', " . implode(', ', $quotedValues) . ", " . $date_modified . ")";
 
             $this->db->query($query, false, "Creating Relationship:" . $query);
         } elseif ($do_update) {

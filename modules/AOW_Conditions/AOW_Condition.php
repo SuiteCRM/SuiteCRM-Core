@@ -85,6 +85,7 @@ class AOW_Condition extends Basic
 
     public function save_lines($post_data, $parent, $key = '')
     {
+        global $app_list_strings;
         require_once('modules/AOW_WorkFlow/aow_utils.php');
 
         $field = $key . 'field';
@@ -115,7 +116,14 @@ class AOW_Condition extends Basic
                             } else {
                                 switch ($condition->value_type) {
                                     case 'Date':
-                                        $post_data[$key . $field_name][$i] = base64_encode(serialize($post_data[$key . $field_name][$i]));
+                                        $dateParams = $post_data[$key . $field_name][$i];
+                                        if (isset($dateParams[2])) {
+                                            $dateParams[2] = (int)$dateParams[2];
+                                        }
+                                        if (isset($dateParams[3]) && !in_array($dateParams[3], array_diff(array_keys($app_list_strings['aow_date_type_list'] ?? array()), array('')), true)) {
+                                            $dateParams[3] = 'day';
+                                        }
+                                        $post_data[$key . $field_name][$i] = base64_encode(serialize($dateParams));
                                         break;
                                     default:
                                         $post_data[$key . $field_name][$i] = encodeMultienumValue($post_data[$key . $field_name][$i]);
@@ -123,7 +131,8 @@ class AOW_Condition extends Basic
                             }
                         } else {
                             if ($field_name === 'value' && $post_data[$key . 'value_type'][$i] === 'Value') {
-                                $post_data[$key . $field_name][$i] = fixUpFormatting($_REQUEST['flow_module'], $condition->field, $post_data[$key . $field_name][$i]);
+                                $conditionModule = getRelatedModule($_REQUEST['flow_module'], implode(':', (array)unserialize(base64_decode($condition->module_path), ['allowed_classes' => false])));
+                                $post_data[$key . $field_name][$i] = fixUpFormatting($conditionModule, $condition->field, $post_data[$key . $field_name][$i]);
                             }
                         }
                         $condition->$field_name = $post_data[$key . $field_name][$i];

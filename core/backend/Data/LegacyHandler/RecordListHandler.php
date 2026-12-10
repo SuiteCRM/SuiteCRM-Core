@@ -32,9 +32,12 @@ use App\Data\Service\Record\EntityRecordMappers\EntityRecordMapperRunner;
 use App\Data\Service\RecordListProviderInterface;
 use App\Engine\LegacyHandler\LegacyHandler;
 use App\Engine\LegacyHandler\LegacyScopeState;
+use App\Engine\Service\AclManagerInterface;
 use App\Module\LegacyHandler\ModuleRegistryHandler;
 use App\Module\Service\ModuleNameMapperInterface;
+use BeanFactory;
 use InvalidArgumentException;
+use SugarBean;
 use Symfony\Component\HttpFoundation\RequestStack;
 
 /**
@@ -85,7 +88,8 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
         PresetListDataHandlers $presetHandlers,
         RequestStack $session,
         EntityRecordMapperRunner $entityRecordMapperRunner,
-        protected ModuleRegistryHandler $moduleRegistryHandler
+        protected ModuleRegistryHandler $moduleRegistryHandler,
+        protected AclManagerInterface $acl
     ) {
         parent::__construct(
             $projectDir,
@@ -133,6 +137,14 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
         $accessibleModules = $this->moduleRegistryHandler->getUserAccessibleModules() ?? [];
 
         if (!in_array($legacyModuleName, $accessibleModules)){
+            $recordList = new RecordList();
+            $recordList->setId($moduleName);
+            $recordList->setRecords([]);
+            return $recordList;
+        }
+
+        $bean = BeanFactory::newBean($legacyModuleName);
+        if (!($bean instanceof SugarBean) || !$this->acl->hasBeanAccess($bean, 'list')) {
             $recordList = new RecordList();
             $recordList->setId($moduleName);
             $recordList->setRecords([]);

@@ -68,4 +68,17 @@ interface AclManagerInterface
      * @return array
      */
     public function getRecordAcls(SugarBean $bean): array;
+
+    /**
+     * Whether the current user may perform $action on $bean.
+     *
+     * Admin-only modules (Schedulers, OAuth2Clients, ACLRoles, Currencies, ...) do not
+     * implement ACL, so SugarBean::ACLAccess() returns true for everyone. Require admin
+     * for those; otherwise defer to the record-level ACL check.
+     *
+     * @param SugarBean $bean
+     * @param string $action
+     * @return bool
+     */
+    public function hasBeanAccess(SugarBean $bean, string $action): bool;
 }

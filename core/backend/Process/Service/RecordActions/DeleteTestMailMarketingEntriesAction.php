@@ -98,11 +98,7 @@ class DeleteTestMailMarketingEntriesAction extends LegacyHandler implements Proc
         return [
             $module => [
                 [
-                    'action' => 'create',
-                    'record' => $id
-                ],
-                [
-                    'action' => 'detail',
+                    'action' => 'edit',
                     'record' => $id
                 ]
             ],

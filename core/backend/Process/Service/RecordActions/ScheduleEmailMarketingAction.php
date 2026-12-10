@@ -110,11 +110,7 @@ class ScheduleEmailMarketingAction extends LegacyHandler implements ProcessHandl
         return [
             $module => [
                 [
-                    'action' => 'create',
-                    'record' => $id
-                ],
-                [
-                    'action' => 'detail',
+                    'action' => 'edit',
                     'record' => $id
                 ]
             ],

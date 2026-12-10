@@ -27,16 +27,17 @@
 
 namespace App\Process\LegacyHandler;
 
-use App\Data\LegacyHandler\PreparedStatementHandler;
 use App\Engine\LegacyHandler\LegacyHandler;
 use App\Engine\LegacyHandler\LegacyScopeState;
+use App\Module\Users\Entity\User;
 use App\Process\Entity\Process;
 use App\Process\Service\ProcessHandlerInterface;
-use App\Security\TwoFactor\BackupCodeGenerator;
+use App\Security\TwoFactor\BackupCodeIssuer;
+use App\Security\TwoFactor\TwoFactorCodeVerifier;
 use Doctrine\DBAL\Exception;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\HttpFoundation\RequestStack;
-use Symfony\Component\Security\Core\User\UserInterface;
+use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
 class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandlerInterface
 {
@@ -44,9 +45,9 @@ class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandler
 
     protected Security $security;
 
-    protected BackupCodeGenerator $backupCodeGenerator;
+    protected TwoFactorCodeVerifier $codeVerifier;
 
-    private PreparedStatementHandler $preparedStatementHandler;
+    protected BackupCodeIssuer $backupCodeIssuer;
 
     public function __construct(
         string $projectDir,
@@ -56,8 +57,8 @@ class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandler
         LegacyScopeState $legacyScopeState,
         RequestStack $requestStack,
         Security $security,
-        BackupCodeGenerator $backupCodeGenerator,
-        PreparedStatementHandler $preparedStatementHandler
+        TwoFactorCodeVerifier $codeVerifier,
+        BackupCodeIssuer $backupCodeIssuer
     ) {
         parent::__construct(
             $projectDir,
@@ -68,8 +69,8 @@ class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandler
             $requestStack
         );
         $this->security = $security;
-        $this->backupCodeGenerator = $backupCodeGenerator;
-        $this->preparedStatementHandler = $preparedStatementHandler;
+        $this->codeVerifier = $codeVerifier;
+        $this->backupCodeIssuer = $backupCodeIssuer;
     }
 
     public function getHandlerKey(): string
@@ -110,10 +111,25 @@ class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandler
     public function run(Process $process): void
     {
         $user = $this->security->getToken()?->getUser();
-        $backupCodes = $this->backupCodeGenerator->generate();
-        $user?->setBackupCodes($backupCodes);
-        $this->setupBackupCodes($user, $backupCodes);
+        $authCode = (string)(($process->getOptions() ?? [])['auth_code'] ?? '');
 
+        try {
+            $isCurrentFactor = $user instanceof User && $this->codeVerifier->isCurrentFactor($user, $authCode);
+        } catch (TooManyRequestsHttpException) {
+            $process->setStatus('error');
+            $process->setMessages(['LBL_FACTOR_AUTH_TOO_MANY_ATTEMPTS']);
+
+            return;
+        }
+
+        if (!$isCurrentFactor) {
+            $process->setStatus('error');
+            $process->setMessages(['LBL_FACTOR_AUTH_FAIL']);
+
+            return;
+        }
+
+        $backupCodes = $this->backupCodeIssuer->issue($user);
 
         $process->setStatus('success');
         $process->setMessages(['LBL_BACKUP_CODES_GENERATED']);
@@ -129,19 +145,5 @@ class GenerateBackupCodesHandler extends LegacyHandler implements ProcessHandler
         ];
 
         $process->setData($responseData);
-    }
-
-    /**
-     * @param UserInterface|null $user
-     * @param array $backupCodes
-     * @return void
-     * @throws Exception
-     */
-    protected function setupBackupCodes(?UserInterface $user, array $backupCodes): void
-    {
-        $this->preparedStatementHandler->update("UPDATE users SET backup_codes = :backup_codes WHERE id = :id",
-            ['id' => $user->getId(), 'backup_codes' => $backupCodes],
-            [['param' => 'id', 'type' => 'string'], ['param' => 'backup_codes', 'type' => 'json']]
-        );
     }
 }

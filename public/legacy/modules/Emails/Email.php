@@ -612,6 +612,50 @@ class Email extends Basic
     }
 
     /**
+     * Drafts are personal, app-internal emails (type/status 'draft') that are never
+     * shared and never leave the instance. Restrict every action on a draft to its
+     * owner; non-draft emails keep their normal ACL. Mirrors the list-query scoping
+     * in create_new_list_query().
+     *
+     * @param string $view
+     * @param bool|string $is_owner
+     * @param bool|string $in_group
+     * @return bool
+     */
+    public function ACLAccess($view, $is_owner = 'not_set', $in_group = 'not_set')
+    {
+        if ($this->isDraftRecord() && !$this->isDraftOwner()) {
+            return false;
+        }
+
+        return parent::ACLAccess($view, $is_owner, $in_group);
+    }
+
+    /**
+     * Whether this loaded email is a personal draft.
+     *
+     * @return bool
+     */
+    protected function isDraftRecord(): bool
+    {
+        return $this->type === 'draft' && $this->status === 'draft';
+    }
+
+    /**
+     * Whether the current user owns this draft.
+     *
+     * @return bool
+     */
+    protected function isDraftOwner(): bool
+    {
+        global $current_user;
+
+        return !empty($this->assigned_user_id)
+            && !empty($current_user->id)
+            && $this->assigned_user_id === $current_user->id;
+    }
+
+    /**
      * Presaves one attachment for new email 2.0 spec
      * DOES NOT CREATE A NOTE
      * @return array ID of note associated with the attachment
@@ -3381,10 +3425,16 @@ class Email extends Basic
         $singleSelect = false,
         $ifListForExport = false
     ) {
+        global $current_user;
+
         $where_auto = '';
 
+        $currentUserId = $this->db->quote($current_user->id ?? '');
+        $draftOwnerClause = " ( NOT (emails.type = 'draft' AND emails.status = 'draft')"
+            . " OR emails.assigned_user_id = '$currentUserId' ) ";
+
         if ($return_array) {
-            return parent::create_new_list_query(
+            $ret_array = parent::create_new_list_query(
                 $order_by,
                 $where,
                 $filter,
@@ -3395,6 +3445,12 @@ class Email extends Basic
                 $parentbean,
                 $singleSelect
             );
+
+            if (is_array($ret_array) && !empty($ret_array['where'])) {
+                $ret_array['where'] .= " AND $draftOwnerClause";
+            }
+
+            return $ret_array;
         }
         $custom_join = $this->getCustomJoin();
 
@@ -3422,9 +3478,9 @@ class Email extends Basic
         }
 
         if ($where != "") {
-            $query .= "WHERE $where AND " . $where_auto;
+            $query .= "WHERE $where AND " . $where_auto . " AND $draftOwnerClause";
         } else {
-            $query .= "WHERE " . $where_auto;
+            $query .= "WHERE " . $where_auto . " AND $draftOwnerClause";
         }
 
         $validated_order_by = $this->process_order_by($order_by);

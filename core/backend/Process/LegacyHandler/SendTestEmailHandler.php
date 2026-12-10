@@ -115,7 +115,15 @@ class SendTestEmailHandler extends LegacyHandler implements ProcessHandlerInterf
      */
     public function getRequiredACLs(Process $process): array
     {
-        return [];
+        $options = $process->getOptions();
+        $module = $options['module'] ?? '';
+        $id = $options['id'] ?? '';
+
+        return [
+            $module => [
+                ['action' => 'edit', 'record' => $id],
+            ],
+        ];
     }
 
 

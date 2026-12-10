@@ -124,6 +124,7 @@ $dictionary['User'] = array(
             'studio' => array('listview' => false, 'searchview' => false, 'related' => false),
             'sensitive' => true,
             'api-visible' => false,
+            'sensitive' => true
         ),
         /**
          * sugar_login will force the user to use sugar authentication
@@ -763,7 +764,9 @@ $dictionary['User'] = array(
 
         'totp_secret' => array(
             'name' => 'totp_secret',
-            'type' => 'varchar'
+            'type' => 'varchar',
+            'sensitive' => true,
+            'api-visible' => false
         ),
         'is_totp_enabled' => array(
             'name' => 'is_totp_enabled',
@@ -771,7 +774,9 @@ $dictionary['User'] = array(
         ),
         'backup_codes' => array(
             'name' => 'backup_codes',
-            'type' => 'text'
+            'type' => 'text',
+            'sensitive' => true,
+            'api-visible' => false
         )
     ),
     'indices' => array(

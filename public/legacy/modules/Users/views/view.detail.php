@@ -125,8 +125,9 @@ class UsersViewDetail extends ViewDetail
 
                     $this->dv->defs['templateMeta']['form']['buttons'][] = array('customCode' => "<input name='delete' id='delete_button' title='" . $app_strings['LBL_DELETE_BUTTON_LABEL'] . "' type='button' class='button' onclick='confirmDelete();' value='" . $app_strings['LBL_DELETE_BUTTON_LABEL'] . "'>");
 
-                    if (isTrue($this->bean->is_totp_enabled)){
-                        $this->dv->defs['templateMeta']['form']['buttons'][] = array('customCode' => "<input id='disable_two_factor' title='" . $app_strings['LBL_DISABLE_USER_2FA'] . "' class='button' type='button' onclick=\"this.form.action.value='disableTwoFactor'\" value='" . $app_strings['LBL_DISABLE_USER_2FA'] . "'>");
+                    if (isTrue($this->bean->is_totp_enabled) && is_admin($current_user) && $this->bean->id !== $current_user->id){
+                        // Not this.form: sugar_button turns those clicks into a GET, and disableTwoFactor accepts only POST.
+                        $this->dv->defs['templateMeta']['form']['buttons'][] = array('customCode' => "<input id='disable_two_factor' title='" . $app_strings['LBL_DISABLE_USER_2FA'] . "' class='button' type='button' onclick=\"var _form = document.getElementById('formDetailView'); _form.action.value='disableTwoFactor'; _form.submit();\" value='" . $app_strings['LBL_DISABLE_USER_2FA'] . "'>");
                     }
 
                     if (!$this->bean->portal_only && !$this->bean->is_group && !$this->bean->external_auth_only

@@ -23,6 +23,7 @@ services:
       $legacyApiPathFiles: '%legacy.api_path_files%'
       $legacyEntrypointPaths: '%legacy.entrypoint_paths%'
       $legacyEntrypointFiles: '%legacy.entrypoint_files%'
+      $legacyBlockedPaths: '%legacy.blocked_paths%'
       $exposedUserPreferences: '%legacy.exposed_user_preferences%'
       $userPreferencesKeyMap: '%legacy.user_preferences_key_map%'
       $themeImagePaths: '%themes.image_paths%'

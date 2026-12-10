@@ -631,6 +631,7 @@ class User extends Person implements EmailInterface
         $isUpdate = $this->isUpdate();
 
         $this->restrictAdminOnlyFields();
+        $this->restrictTwoFactorFields();
 
         //No SMTP server is set up Error.
         $admin = BeanFactory::newBean('Administration');
@@ -2724,6 +2725,17 @@ EOQ;
                 $this->$field = $savedBean->$field;
             }
         }
+    }
+
+    /**
+     * The 2FA endpoints and the admin recovery action write these with their own queries. Null
+     * leaves the columns out of the save, since DBManager skips fields that are not set.
+     */
+    protected function restrictTwoFactorFields(): void
+    {
+        $this->is_totp_enabled = null;
+        $this->totp_secret = null;
+        $this->backup_codes = null;
     }
 
     public function hasActionAccess(string $module, string $action): bool

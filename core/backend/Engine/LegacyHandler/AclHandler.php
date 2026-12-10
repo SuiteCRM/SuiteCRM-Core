@@ -132,6 +132,20 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
     /**
      * @inheritDoc
      */
+    public function hasBeanAccess(SugarBean $bean, string $action): bool
+    {
+        global $current_user;
+
+        if (!$bean->bean_implements('ACL')) {
+            return is_admin($current_user);
+        }
+
+        return $bean->ACLAccess($action);
+    }
+
+    /**
+     * @inheritDoc
+     */
     public function checkRecordAccess(string $module, string $action, string $record): bool
     {
         $this->init();
@@ -142,6 +156,8 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
         $bean = BeanFactory::getBean($legacyName, $record);
 
         if (!$bean) {
+            $this->close();
+
             return false;
         }
 

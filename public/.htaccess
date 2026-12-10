@@ -17,6 +17,19 @@ DirectoryIndex index.php
     Options -MultiViews
 </IfModule>
 
+# Uploaded public images are served from here under the SuiteCRM origin. Never let one
+# run as a document, e.g. an SVG stored before uploads rejected them. Unanchored so it
+# also matches subdirectory installs.
+<IfModule mod_headers.c>
+    <If "%{REQUEST_URI} =~ m#/media/+images/#i">
+        Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+        Header always set X-Content-Type-Options "nosniff"
+    </If>
+    <If "%{REQUEST_URI} =~ m#/media/+images/.*\.svgz?$#i">
+        Header always set Content-Disposition "attachment"
+    </If>
+</IfModule>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
 

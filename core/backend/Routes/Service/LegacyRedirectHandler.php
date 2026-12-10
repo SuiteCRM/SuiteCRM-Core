@@ -85,13 +85,13 @@ class LegacyRedirectHandler
      */
     public function getIncludeFile(Request $request): array
     {
-        $baseUrl = $request->getPathInfo();
+        $pathInfo = $request->getPathInfo();
 
-        $baseUrl = substr($baseUrl, 1);
-
-        if (strpos($baseUrl, '../') !== false) {
+        if (self::isUnsafePath($pathInfo)) {
             throw new InvalidArgumentException('invalid path');
         }
+
+        $baseUrl = substr($pathInfo, 1);
 
         if (strpos($baseUrl, '.php') === false) {
             $baseUrl .= 'index.php';
@@ -136,5 +136,38 @@ class LegacyRedirectHandler
     protected function inPath(Request $request, $path): bool
     {
         return strpos($request->getPathInfo(), '/' . $path) === 0;
+    }
+
+    /**
+     * Detect a path whose raw form differs from the canonical form PHP resolves
+     * when including it. Classification and authorization run on the raw path,
+     * so a "." / ".." segment, an encoded separator, or a null byte lets a
+     * request reach a protected directory without matching its prefix checks.
+     *
+     * @param string $path
+     * @return bool
+     */
+    public static function isUnsafePath(string $path): bool
+    {
+        if ($path === '') {
+            return false;
+        }
+
+        if (strpbrk($path, "\0\\") !== false) {
+            return true;
+        }
+
+        // Encoded separators / dot segments (%2e %2f %5c), rejected before any decode.
+        if (preg_match('#%(2e|2f|5c)#i', $path) === 1) {
+            return true;
+        }
+
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '.' || $segment === '..') {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

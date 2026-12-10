@@ -47,6 +47,7 @@ class LegacyRouteHandler
     private $legacyAssetRedirectHandler;
 
     private LegacyEntryPointRedirectHandler $legacyEntryPointRedirectHandler;
+    private array $legacyBlockedPaths;
     private string $currentDir;
 
     /**
@@ -55,17 +56,20 @@ class LegacyRouteHandler
      * @param LegacyNonViewActionRedirectHandler $legacyNonViewActionRedirectHandler
      * @param LegacyAssetRedirectHandler $legacyAssetRedirectHandler
      * @param LegacyEntryPointRedirectHandler $legacyEntryPointRedirectHandler
+     * @param array $legacyBlockedPaths
      */
     public function __construct(
         LegacyApiRedirectHandler $legacyApiRedirectHandler,
         LegacyNonViewActionRedirectHandler $legacyNonViewActionRedirectHandler,
         LegacyAssetRedirectHandler $legacyAssetRedirectHandler,
-        LegacyEntryPointRedirectHandler $legacyEntryPointRedirectHandler
+        LegacyEntryPointRedirectHandler $legacyEntryPointRedirectHandler,
+        array $legacyBlockedPaths
     ) {
         $this->legacyApiRedirectHandler = $legacyApiRedirectHandler;
         $this->legacyNonViewActionRedirectHandler = $legacyNonViewActionRedirectHandler;
         $this->legacyAssetRedirectHandler = $legacyAssetRedirectHandler;
         $this->legacyEntryPointRedirectHandler = $legacyEntryPointRedirectHandler;
+        $this->legacyBlockedPaths = $legacyBlockedPaths;
     }
 
     /**
@@ -81,8 +85,31 @@ class LegacyRouteHandler
             ];
         }
 
+        // Deny non-canonical paths (e.g. "/.//modules/...") before classification.
+        // The include resolves the canonical form, so a "." / ".." segment would
+        // otherwise reach a protected directory without matching the checks below.
+        if (LegacyRedirectHandler::isUnsafePath($request->getPathInfo())) {
+            return [
+                'access' => false
+            ];
+        }
+
+        // Must run before any allow rule so it can override them
+        if ($this->isBlockedPath($request)) {
+            return [
+                'access' => false
+            ];
+        }
+
         if ($this->isLegacyEntryPoint($request)) {
-            return $this->legacyNonViewActionRedirectHandler->getIncludeFile($request);
+            $route = $this->legacyNonViewActionRedirectHandler->getIncludeFile($request);
+            if (empty($route['access'])) {
+                return [
+                    'access' => false
+                ];
+            }
+
+            return $route;
         }
 
         if ($this->isLegacyEntryPointPath($request)) {
@@ -133,6 +160,24 @@ class LegacyRouteHandler
     protected function isRedirectLoop(Request $request): bool
     {
         return strpos($request->getPathInfo(), 'legacy/legacy') !== false;
+    }
+
+    /**
+     * Check if the request path matches one of the configured blocked path patterns
+     * @param Request $request
+     * @return bool
+     */
+    protected function isBlockedPath(Request $request): bool
+    {
+        $path = $request->getPathInfo();
+
+        foreach ($this->legacyBlockedPaths as $pattern) {
+            if (preg_match('#' . str_replace('#', '\\#', $pattern) . '#i', $path) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

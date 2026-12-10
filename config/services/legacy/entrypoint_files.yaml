@@ -9,6 +9,9 @@ parameters:
     'ical_server.php':
       file: ical_server.php
       dir: ''
+    'maintenance.php':
+      file: maintenance.php
+      dir: ''
     'soap.php':
       file: soap.php
       dir: ''

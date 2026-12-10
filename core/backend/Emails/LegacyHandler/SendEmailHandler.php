@@ -76,7 +76,7 @@ class SendEmailHandler extends LegacyHandler
 
     public function validateAttachments(Record $emailRecord): array
     {
-        return $this->recordToEmailService->validateAttachments($emailRecord->getAttributes() ?? []);
+        return $this->recordToEmailService->validateAttachments($emailRecord);
     }
 
     public function sendEmail(Record $emailRecord, Record $outboundRecord, $isTest = false): bool

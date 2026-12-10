@@ -31,6 +31,7 @@
  */
 class AddRecordsToTargetListService
 {
+    protected const TARGET_LIST_MODULE = 'ProspectLists';
 
     /**
      * Add records to target list
@@ -56,10 +57,18 @@ class AddRecordsToTargetListService
             ];
         }
 
-        if (empty($baseModule) || empty($beanList[$baseModule])) {
+        if (empty($baseModule) || empty($beanList[$baseModule]) || $modalModule !== self::TARGET_LIST_MODULE) {
             return [
                 'success' => false,
                 'message' => 'LBL_MODULE_NOT_FOUND'
+            ];
+        }
+
+        $targetList = BeanFactory::getBean($modalModule, $modalId);
+        if (!$targetList || !$targetList->ACLAccess('edit')) {
+            return [
+                'success' => false,
+                'message' => 'LBL_ACCESS_DENIED'
             ];
         }
 
@@ -103,7 +112,7 @@ class AddRecordsToTargetListService
         string $modalId
     ): bool
     {
-        $result = true;
+        $result = false;
         $relationship = '';
         foreach ($bean->get_linked_fields() as $field => $def) {
             if ($bean->load_relationship($field) && $bean->$field->getRelatedModuleName() === $modalModule) {
@@ -117,10 +126,15 @@ class AddRecordsToTargetListService
         }
 
         foreach ($beanIds as $id) {
-            $bean->retrieve($id);
+            // A failed retrieve leaves the previous record loaded, so it must be skipped explicitly
+            if (empty($bean->retrieve($id)) || !$bean->ACLAccess('edit')) {
+                continue;
+            }
 
             $bean->load_relationship($relationship);
-            $result = $bean->{$relationship}->add($modalId);
+            if ($bean->{$relationship}->add($modalId)) {
+                $result = true;
+            }
             $bean->save();
         }
         return $result;

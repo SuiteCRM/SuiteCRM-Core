@@ -1,6 +1,6 @@
 {
   "name": "suitecrm",
-  "version": "8.10.2",
+  "version": "8.10.3",
   "scripts": {
     "ng": "ng",
     "build-dev": "ng build core && ng build shell",

@@ -30,7 +30,6 @@ namespace App\MediaObjects\Entity;
 use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Get;
-use ApiPlatform\Metadata\GetCollection;
 use ApiPlatform\Metadata\Post;
 use ApiPlatform\OpenApi\Model;
 use App\Data\Entity\DefaultRecordTrait;
@@ -48,8 +47,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ApiResource(
     types: ['https://schema.org/MediaObject'],
     operations: [
-        new Get(security: "is_granted('ROLE_USER')"),
-        new GetCollection(security: "is_granted('ROLE_USER')"),
+        new Get(security: "is_granted('ROLE_USER') and is_granted('MEDIA_OBJECT_VIEW', object)"),
         new Post(
             inputFormats: ['multipart' => ['multipart/form-data']],
             openapi: new Model\Operation(
@@ -85,6 +83,8 @@ use Symfony\Component\Validator\Constraints as Assert;
     outputFormats: ['jsonld' => ['application/ld+json']],
     stateless: false,
     normalizationContext: ['groups' => ['media_object:read']],
+    // Otherwise API Platform generates GraphQL queries and mutations that skip the operations' security.
+    graphQlOperations: [],
     security: "is_granted('ROLE_USER')"
 )]
 class ArchivedDocumentMediaObject implements MediaObjectInterface

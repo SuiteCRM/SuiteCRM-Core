@@ -1,6 +1,7 @@
+<?php
 /**
  * SuiteCRM is a customer relationship management program developed by SuiteCRM Ltd.
- * Copyright (C) 2024 SuiteCRM Ltd.
+ * Copyright (C) 2026 SuiteCRM Ltd.
  *
  * This program is free software; you can redistribute it and/or modify it under
  * the terms of the GNU Affero General Public License version 3 as published by the
@@ -24,31 +25,34 @@
  * the words "Supercharged by SuiteCRM".
  */
 
-import {Injectable} from '@angular/core';
-import {take} from 'rxjs/operators';
-import {Process, ProcessService} from "../../process.service";
-import {Observable} from "rxjs";
+namespace App\Security\TwoFactor;
 
-@Injectable({providedIn: 'root'})
-export class CheckTwoFactorCode {
+use App\Data\LegacyHandler\PreparedStatementHandler;
+use App\Module\Users\Entity\User;
+use Doctrine\DBAL\Exception;
 
-
-    constructor(
-        protected processService: ProcessService,
+class BackupCodeIssuer
+{
+    public function __construct(
+        protected BackupCodeGenerator $backupCodeGenerator,
+        protected PreparedStatementHandler $preparedStatementHandler,
     ) {
     }
 
     /**
-     * Check Auth Code
+     * @throws Exception
      */
-    public checkCode(auth_code): Observable<Process> {
+    public function issue(User $user): array
+    {
+        $backupCodes = $this->backupCodeGenerator->generate();
+        $user->setBackupCodes($backupCodes);
 
-        const processType = 'check-two-factor-code';
+        $this->preparedStatementHandler->update(
+            'UPDATE users SET backup_codes = :backup_codes WHERE id = :id',
+            ['id' => $user->getId(), 'backup_codes' => $backupCodes],
+            [['param' => 'id', 'type' => 'string'], ['param' => 'backup_codes', 'type' => 'json']]
+        );
 
-        const options = {
-            auth_code
-        };
-
-        return this.processService.submit(processType, options).pipe(take(1));
+        return $backupCodes;
     }
 }

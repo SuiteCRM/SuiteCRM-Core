@@ -111,11 +111,7 @@ class UnscheduleEmailMarketingAction extends LegacyHandler implements ProcessHan
         return [
             $module => [
                 [
-                    'action' => 'create',
-                    'record' => $id
-                ],
-                [
-                    'action' => 'detail',
+                    'action' => 'edit',
                     'record' => $id
                 ]
             ],

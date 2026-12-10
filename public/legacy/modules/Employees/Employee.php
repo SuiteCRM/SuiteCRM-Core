@@ -303,24 +303,15 @@ class Employee extends Person
      */
     public function save($check_notify = false)
     {
-        global $current_user;
-        if ($current_user->id) {
-            if (!is_admin($current_user)) {
-                if ($this->id && $current_user->id != $this->id) {
-                    $GLOBALS['log']->security("{$current_user->name} tried to update {$this->name} record with out permission.");
-                    $GLOBALS['log']->fatal("You can change only your own employee data.");
-
-                    return false;
-                }
-            }
-        }
-
         if (!$this->hasSaveAccess()) {
             throw new RuntimeException('Not authorized');
         }
 
-        // If the current user is not an admin, reset the admin flag to the original value.
+        // Employees write to the users table, so apply the same administrator-only save
+        // restrictions the Users module enforces.
+        $this->restrictAdminOnlyFields();
         $this->setIsAdmin();
+        $this->restrictTwoFactorFields();
 
         return parent::save($check_notify);
     }
@@ -334,11 +325,11 @@ class Employee extends Person
         global $current_user;
 
         if (empty($this->id)) {
-            return true;
+            return is_admin($current_user);
         }
 
         if (empty($current_user->id)) {
-            return false;
+            return true;
         }
 
         $sameUser = $current_user->id === $this->id;
@@ -358,7 +349,7 @@ class Employee extends Person
             return;
         }
 
-        $originalIsAdminValue = $this->is_admin ?? false;
+        $originalIsAdminValue = false;
         if ($this->isUpdate() && isset($this->fetched_row['is_admin'])) {
             $originalIsAdminValue = isTrue($this->fetched_row['is_admin'] ?? false);
         }
@@ -367,7 +358,55 @@ class Employee extends Person
         if (!is_admin($currentUserReloaded)) {
             $this->is_admin = $originalIsAdminValue;
         }
+    }
 
+    /**
+     * Prevent non-administrators from setting administrator-only fields; any attempt is reset
+     * to the stored value (or a safe default on create).
+     * @return void
+     */
+    protected function restrictAdminOnlyFields(): void
+    {
+        global $current_user;
+
+        if (is_admin($current_user)) {
+            return;
+        }
+
+        $adminOnlyFieldDefaults = [
+            'UserType' => 'RegularUser',
+            'status' => 'Inactive',
+            'employee_status' => '',
+        ];
+
+        if (empty($this->id)) {
+            foreach ($adminOnlyFieldDefaults as $field => $default) {
+                $this->$field = $default;
+            }
+            return;
+        }
+
+        $savedBean = BeanFactory::getBean('Users', $this->id);
+
+        if (empty($savedBean->id)) {
+            return;
+        }
+
+        foreach ($adminOnlyFieldDefaults as $field => $default) {
+            if (isset($this->$field) && $this->$field !== $savedBean->$field) {
+                $this->$field = $savedBean->$field;
+            }
+        }
+    }
+
+    /**
+     * Same rule as User::restrictTwoFactorFields: Employees share the users table and its 2FA columns.
+     */
+    protected function restrictTwoFactorFields(): void
+    {
+        $this->is_totp_enabled = null;
+        $this->totp_secret = null;
+        $this->backup_codes = null;
     }
 
     /**

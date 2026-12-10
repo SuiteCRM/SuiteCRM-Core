@@ -174,7 +174,12 @@ return static function (ContainerConfigurator $containerConfig) {
         'public_documents_media_object' => [
             'uri_prefix' => '/media/documents',
             'upload_destination' => 'public.documents.storage',
-            'namer' => 'Vich\UploaderBundle\Naming\SmartUniqueNamer',
+            // Keep the client-supplied (and validated) extension rather than deriving it from
+            // the detected MIME type, so a benign .txt cannot be stored/served as .html.
+            'namer' => [
+                'service' => 'Vich\UploaderBundle\Naming\SmartUniqueNamer',
+                'options' => ['keep_extension' => true],
+            ],
             'directory_namer' => [
                 'service' => 'Vich\UploaderBundle\Naming\CurrentDateTimeDirectoryNamer',
                 'options' => [

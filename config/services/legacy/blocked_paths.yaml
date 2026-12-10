@@ -1,0 +1,10 @@
+parameters:
+  # Case-insensitive regexes matched against the request path, checked before any allow rule
+  # service/v4/soap.php and service/v4_1/soap.php stay open: their WSDL points SOAP clients at this router path
+  legacy.blocked_paths:
+    - '/+emailmandelivery\.php'
+    - '/+RoboFile\.php'
+    - '^/+(soap|xtemplate|data|examples|include|log4php|metadata|modules|upload|vendor|tests|install|ModuleInstall)/+.*\.(php|phar|phtml|pht|phps|php3|php4|php5|php7|tpl)'
+    - '^/+soap\.php'
+    - '^/+service/+v2(_1)?/'
+    - '^/+service/+v3(_1)?/'

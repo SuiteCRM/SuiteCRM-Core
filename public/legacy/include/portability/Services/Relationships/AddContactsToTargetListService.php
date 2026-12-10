@@ -31,6 +31,7 @@
  */
 class AddContactsToTargetListService
 {
+    protected const TARGET_LIST_MODULE = 'ProspectLists';
 
     /**
      * Add contacts to target list
@@ -56,10 +57,18 @@ class AddContactsToTargetListService
             ];
         }
 
-        if (empty($baseModule) || empty($beanList[$baseModule])) {
+        if (empty($baseModule) || empty($beanList[$baseModule]) || $modalModule !== self::TARGET_LIST_MODULE) {
             return [
                 'success' => false,
                 'message' => 'LBL_MODULE_NOT_FOUND'
+            ];
+        }
+
+        $targetList = BeanFactory::getBean($modalModule, $modalId);
+        if (!$targetList || !$targetList->ACLAccess('edit')) {
+            return [
+                'success' => false,
+                'message' => 'LBL_ACCESS_DENIED'
             ];
         }
 
@@ -103,10 +112,18 @@ class AddContactsToTargetListService
         string $modalId
     ): bool
     {
-        $result = true;
-        $sanitizedModuleName = str_replace('-', '_', $modalModule);
+        $result = false;
+        $link = $this->getLinkToModule(BeanFactory::newBean('Contacts'), $modalModule);
+        if (empty($link)) {
+            return false;
+        }
+
         foreach ($baseIds as $id) {
-            $bean->retrieve($id);
+            // A failed retrieve leaves the previous record loaded, so it must be skipped explicitly
+            if (empty($bean->retrieve($id)) || !$bean->ACLAccess('view')) {
+                continue;
+            }
+
             $contacts = $bean->get_linked_beans('contacts', 'Contacts3');
             foreach ($contacts as $contact) {
 
@@ -114,20 +131,48 @@ class AddContactsToTargetListService
                     continue;
                 }
 
-                $hasAccess = $contact->ACLAccess('view');
+                $hasAccess = $contact->ACLAccess('edit');
                 if (!$hasAccess) {
                     continue;
                 }
 
-                $relationship = $contact->load_relationship($sanitizedModuleName);
+                $relationship = $contact->load_relationship($link);
 
                 if (!$relationship) {
                     return false;
                 }
-                $result = $contact->{$sanitizedModuleName}->add($modalId);
+                if ($contact->{$link}->add($modalId)) {
+                    $result = true;
+                }
                 $contact->save();
             }
         }
         return $result;
+    }
+
+    /**
+     * @param SugarBean $bean
+     * @param string $module
+     * @return string
+     */
+    protected function getLinkToModule(SugarBean $bean, string $module): string
+    {
+        $relationshipFactory = SugarRelationshipFactory::getInstance();
+        foreach ($bean->get_linked_fields() as $field => $def) {
+            if (empty($def['relationship'])) {
+                continue;
+            }
+
+            $relationship = $relationshipFactory->getRelationshipDef($def['relationship']);
+            if (empty($relationship)) {
+                continue;
+            }
+
+            if (($relationship['lhs_module'] ?? '') === $module || ($relationship['rhs_module'] ?? '') === $module) {
+                return $field;
+            }
+        }
+
+        return '';
     }
 }

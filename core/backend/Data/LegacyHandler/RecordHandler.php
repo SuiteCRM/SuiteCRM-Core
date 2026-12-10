@@ -136,7 +136,7 @@ class RecordHandler extends LegacyHandler implements RecordProviderInterface
 
         $bean = $this->retrieveBean($module, $id);
 
-        if (!empty($id) && !$bean->ACLAccess('view')) {
+        if (!empty($id) && !$this->acl->hasBeanAccess($bean, 'view')) {
             $this->close();
             throw new AccessDeniedHttpException('User does not have view access');
         }
@@ -267,7 +267,7 @@ class RecordHandler extends LegacyHandler implements RecordProviderInterface
             $bean->assigned_user_id = $current_user->id;
         }
 
-        if (!$bean->ACLAccess('save')) {
+        if (!$this->acl->hasBeanAccess($bean, 'save')) {
             throw new AccessDeniedHttpException();
         }
 

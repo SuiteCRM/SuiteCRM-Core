@@ -468,11 +468,22 @@ class UploadFile
      */
     public function final_move($bean_id)
     {
-        global $log;
+        global $log, $sugar_config;
 
         $destination = $bean_id;
         if (substr($destination, 0, 9) != 'upload://') {
             $destination = 'upload://' . $bean_id;
+        }
+
+        // The destination name can derive from a request-controlled record id, so
+        // guard it independently of the uploaded file's own extension: never let a
+        // bean id ending in an executable extension produce a runnable file.
+        $badExt = array_map('strtolower', (array)($sugar_config['upload_badext'] ?? []));
+        $destExt = strtolower(pathinfo($destination, PATHINFO_EXTENSION));
+        if ($destExt !== '' && in_array($destExt, $badExt, true)) {
+            $log->fatal('Refusing to move uploaded file to a disallowed destination: ' . $destination);
+
+            return false;
         }
 
         if ($this->use_soap) {

@@ -116,12 +116,8 @@ export class TwoFactorComponent implements OnInit {
         const modal = this.modalService.open(TwoFactorCheckModalComponent, {size: 'lg'});
 
         modal.result.then((result) => {
-            if (!result.two_factor_complete) {
-                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
-                return;
-            }
             this.message.removeMessages();
-            this.disable2fa();
+            this.disable2fa(result?.auth_code ?? '');
 
             return;
         }).catch();
@@ -131,8 +127,8 @@ export class TwoFactorComponent implements OnInit {
         this.disable2fa();
     }
 
-    public disable2fa(): void {
-        this.authService.disable2fa().subscribe({
+    public disable2fa(authCode = ''): void {
+        this.authService.disable2fa(authCode).subscribe({
             next: (response) => {
                 if (isTrue(response?.two_factor_disabled)) {
 
@@ -143,9 +139,18 @@ export class TwoFactorComponent implements OnInit {
                     this.message.addSuccessMessageByKey('LBL_FACTOR_AUTH_DISABLE');
                 }
             },
-            error: () => {
+            error: (error) => {
                 this.isAppMethodEnabled.set(true);
                 this.areRecoveryCodesGenerated.set(true);
+
+                if (error?.status === 429) {
+                    this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_TOO_MANY_ATTEMPTS');
+                    return;
+                }
+
+                if (authCode) {
+                    this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
+                }
             }
         });
     }
@@ -155,23 +160,34 @@ export class TwoFactorComponent implements OnInit {
     }
 
     public finalize2fa(): void {
-        this.authService.finalize2fa(this.authCode).subscribe(response => {
-            const verified = response?.two_factor_setup_complete ?? false;
+        this.authService.finalize2fa(this.authCode).subscribe({
+            next: (response) => {
+                const verified = response?.two_factor_setup_complete ?? false;
 
-            if (isTrue(verified)) {
-                this.message.removeMessages();
-                this.generateCodes();
-                this.message.addSuccessMessageByKey('LBL_FACTOR_AUTH_SUCCESS');
+                if (isTrue(verified)) {
+                    this.message.removeMessages();
+                    this.backupCodes = response?.backup_codes ?? null;
+                    this.areRecoveryCodesGenerated.set(true);
+                    this.message.addSuccessMessageByKey('LBL_FACTOR_AUTH_SUCCESS');
 
-                this.isAppMethodEnabled.set(true);
-                this.isQrCodeGenerated.set(false);
-                this.authCode = '';
+                    this.isAppMethodEnabled.set(true);
+                    this.isQrCodeGenerated.set(false);
+                    this.authCode = '';
 
-                return;
+                    return;
+                }
+
+                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
+            },
+            error: (error) => {
+                if (error?.status === 429) {
+                    this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_TOO_MANY_ATTEMPTS');
+                    return;
+                }
+
+                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
             }
-
-            this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
-        })
+        });
     }
 
     public copyBackupCodes(): void {
@@ -182,18 +198,22 @@ export class TwoFactorComponent implements OnInit {
         this.clipboard.copy(this.secret);
     }
 
-    public generateCodes(): void {
-        this.backupCodes = null;
-        this.generateBackupCodesService.generate().subscribe({
+    public generateCodes(authCode: string): void {
+        this.generateBackupCodesService.generate(authCode).subscribe({
             next: (response) => {
-                this.backupCodes = response?.data.backupCodes;
-                this.areRecoveryCodesGenerated.set(true)
+                if (response?.status !== 'success') {
+                    this.message.addDangerMessageByKey(response?.messages?.[0] || 'LBL_FACTOR_AUTH_FAIL');
+                    return;
+                }
+
+                this.backupCodes = response?.data?.backupCodes;
+                this.areRecoveryCodesGenerated.set(true);
+                this.message.addSuccessMessageByKey('LBL_REGENERATED_BACKUP_CODES');
             },
             error: () => {
-                this.areRecoveryCodesGenerated.set(false)
+                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
             }
         });
-        return;
     }
 
 
@@ -201,15 +221,8 @@ export class TwoFactorComponent implements OnInit {
         const modal = this.modalService.open(TwoFactorCheckModalComponent, {size: 'lg'});
 
         modal.result.then((result) => {
-            if (!result.two_factor_complete) {
-                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL');
-                return;
-            }
-
             this.message.removeMessages();
-            this.areRecoveryCodesGenerated.set(false)
-            this.generateCodes()
-            this.message.addSuccessMessageByKey('LBL_REGENERATED_BACKUP_CODES');
+            this.generateCodes(result?.auth_code ?? '');
         }).catch();
     }
 

@@ -34,6 +34,8 @@ use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 
 class UsersSaveValidator implements RecordValidatorInterface
 {
+    protected const ADMIN_ONLY_FIELDS = ['is_admin', 'UserType', 'status', 'employee_status'];
+
     /**
      * @inheritDoc
      */
@@ -78,10 +80,26 @@ class UsersSaveValidator implements RecordValidatorInterface
         }
 
         $isUpdate = !empty($bean->id) && empty($bean->new_with_id);
-        if ($isUpdate && $bean->id === $current_user->id) {
-            return;
+
+        if (!$isUpdate || $bean->id !== $current_user->id) {
+            throw new AccessDeniedHttpException('Not authorized to save user records');
         }
 
-        throw new AccessDeniedHttpException('Not authorized to save user records');
+        $attributes = $record->getAttributes();
+        foreach (static::ADMIN_ONLY_FIELDS as $field) {
+            if (array_key_exists($field, $attributes)
+                && $this->normalizeField($field, $attributes[$field]) !== $this->normalizeField($field, $bean->$field ?? null)) {
+                throw new AccessDeniedHttpException('Not authorized to modify administrator-only user fields');
+            }
+        }
+    }
+
+    protected function normalizeField(string $field, mixed $value): string
+    {
+        if ($field === 'is_admin') {
+            return filter_var($value, FILTER_VALIDATE_BOOLEAN) ? '1' : '0';
+        }
+
+        return trim((string)($value ?? ''));
     }
 }

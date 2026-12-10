@@ -704,7 +704,6 @@ export * from './services/process/processes/async-action/actions/record-modal/re
 export * from './services/process/processes/async-action/actions/record-thread-modal/record-thread-modal.async-action';
 export * from './services/process/processes/async-action/actions/redirect/redirect.async-action';
 export * from './services/process/processes/async-action/actions/update-fields/update-fields.async-action';
-export * from './services/process/processes/check-two-factor-code/check-two-factor-code';
 export * from './services/process/processes/generate-backup-codes/generate-backup-codes';
 export * from './services/process/processes/recover-password/recover-password';
 export * from './services/process/processes/send-test-email/send-test-email';

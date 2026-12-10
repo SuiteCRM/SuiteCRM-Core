@@ -704,7 +704,7 @@ $viewdefs ['EmailMarketing'] = [
                         'disableOnRun' => true,
                         'confirmationMessages' => ['NTC_SCHEDULE_CONFIRMATION', 'NTC_DELETE_TEST_ENTRIES', 'NTC_PROCEED'],
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'displayLogic' => [
                         'hide-on-scheduled' => [
                             'modes' => ['detail'],
@@ -732,7 +732,7 @@ $viewdefs ['EmailMarketing'] = [
                         'disableOnRun' => true,
                         'confirmationMessages' => ['NTC_UNSCHEDULE_CONFIRMATION', 'NTC_UNSCHEDULE_CONFIRMATION_OTHER', 'NTC_PROCEED'],
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'displayLogic' => [
                         'hide-on-unscheduled-or-sending' => [
                             'modes' => ['detail'],
@@ -760,7 +760,7 @@ $viewdefs ['EmailMarketing'] = [
                         'displayConfirmation' => true,
                         'confirmationMessages' => ['NTC_RESUME_CONFIRMATION', 'NTC_PROCEED'],
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'display' => 'hide',
                     'displayLogic' => [
                         'show-on-paused' => [
@@ -792,7 +792,7 @@ $viewdefs ['EmailMarketing'] = [
                         'displayConfirmation' => true,
                         'confirmationMessages' => ['NTC_ABORT_CONFIRMATION'],
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'display' => 'hide',
                     'displayLogic' => [
                         'show-on-send' => [
@@ -889,7 +889,7 @@ $viewdefs ['EmailMarketing'] = [
                             ]
                         ],
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'displayLogic' => [
                         'hide-on-sending' => [
                             'modes' => ['detail'],
@@ -916,7 +916,7 @@ $viewdefs ['EmailMarketing'] = [
                         'displayConfirmation' => true,
                         'confirmationLabel' => 'NTC_DELETE_TEST_ENTRIES_CONFIRMATION',
                     ],
-                    'acl' => ['view'],
+                    'acl' => ['edit'],
                     'displayLogic' => [
                         'hide-on-scheduled' => [
                             'modes' => ['detail'],

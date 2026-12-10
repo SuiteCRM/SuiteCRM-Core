@@ -42,6 +42,7 @@ class AddContactsToTargetListBulkActionHandler extends LegacyHandler implements 
 {
     protected const MSG_OPTIONS_NOT_FOUND = 'Process options is not defined';
     protected const PROCESS_TYPE = 'bulk-contacts-to-target-list';
+    protected const TARGET_LIST_MODULE = 'ProspectLists';
 
     /**
      * @var LoggerInterface
@@ -120,20 +121,19 @@ class AddContactsToTargetListBulkActionHandler extends LegacyHandler implements 
         $modalModule = $modalRecord['module'] ?? '';
         $modalRecordId = $modalRecord['id'] ?? '';
 
-        return [
-            $baseModule => [
-                [
-                    'action' => 'view',
-                    'ids' => $baseIds
-                ]
-            ],
-            $modalModule => [
-                [
-                    'action' => 'view',
-                    'record' => $modalRecordId,
-                ]
-            ],
+        // Appended rather than keyed literally, so the same module on both sides cannot drop a check.
+        // Base records are only read; edit on each linked Contact is checked in the legacy service.
+        $acls = [];
+        $acls[$baseModule][] = [
+            'action' => 'view',
+            'ids' => $baseIds
         ];
+        $acls[$modalModule][] = [
+            'action' => 'edit',
+            'record' => $modalRecordId
+        ];
+
+        return $acls;
     }
 
     /**
@@ -169,7 +169,7 @@ class AddContactsToTargetListBulkActionHandler extends LegacyHandler implements 
             'id' => $modalId
         ] = $modalRecord;
 
-        if (empty($baseModule) || empty($baseIds) || empty($modalModule) || empty($modalId)) {
+        if (empty($baseModule) || empty($baseIds) || !is_array($baseIds) || empty($modalModule) || empty($modalId)) {
             throw new InvalidArgumentException(self::MSG_OPTIONS_NOT_FOUND);
         }
     }
@@ -179,6 +179,15 @@ class AddContactsToTargetListBulkActionHandler extends LegacyHandler implements 
      */
     public function run(Process $process)
     {
+        $modalModule = $process->getOptions()['modalRecord']['module'] ?? '';
+        if ($this->moduleNameMapper->toLegacy($modalModule) !== self::TARGET_LIST_MODULE) {
+            $process->setStatus('error');
+            $process->setMessages(['LBL_ACCESS_DENIED']);
+            $process->setData(['reload' => false]);
+
+            return;
+        }
+
         $this->init();
         $this->startLegacyApp();
 
@@ -198,6 +207,7 @@ class AddContactsToTargetListBulkActionHandler extends LegacyHandler implements 
         ] = $modalRecord;
 
         $baseModule = $this->moduleNameMapper->toLegacy($baseModule);
+        $modalModule = $this->moduleNameMapper->toLegacy($modalModule);
 
         $service = new AddContactsToTargetListService();
         $result = $service->run($baseModule, $baseIds, $modalModule, $modalId);

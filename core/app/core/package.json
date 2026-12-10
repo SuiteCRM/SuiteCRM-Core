@@ -1,6 +1,6 @@
 {
   "name": "core",
-  "version": "8.10.2",
+  "version": "8.10.3",
   "peerDependencies": {
     "@angular/common": "^12.1.0",
     "@angular/core": "^12.1.0",

@@ -42,11 +42,11 @@ export class GenerateBackupCodes {
     /**
      * Generate Backup Codes
      */
-    public generate(): Observable<Process> {
+    public generate(authCode: string): Observable<Process> {
 
         const processType = 'generate-backup-codes';
 
-        const options = {};
+        const options = {auth_code: authCode};
 
         return this.processService.submit(processType, options).pipe(take(1));
     }

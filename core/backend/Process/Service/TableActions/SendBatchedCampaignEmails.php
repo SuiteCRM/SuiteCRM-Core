@@ -56,7 +56,7 @@ class SendBatchedCampaignEmails implements ProcessHandlerInterface {
      */
     public function requiredAuthRole(): string
     {
-        return 'ROLE_USER';
+        return 'ROLE_ADMIN';
     }
 
     /**

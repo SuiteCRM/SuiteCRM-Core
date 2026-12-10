@@ -110,7 +110,7 @@ class LegacyNonViewActionRedirectHandler extends LegacyRedirectHandler
             return false;
         }
 
-        if (preg_match('/^\\[^\\^\/]*\.php/', $request->getPathInfo())) {
+        if (preg_match('#^/[^/]+\.php$#', $request->getPathInfo())) {
             return true;
         }
 
@@ -118,24 +118,49 @@ class LegacyNonViewActionRedirectHandler extends LegacyRedirectHandler
     }
 
     /**
-     * Get include file
+     * Legacy index.php for a request on the root path, nothing otherwise
+     *
+     * bootstrap.php defines sugarEntry for every request, so a file taken from the path would run
+     * past its sugarEntry guard without a login. /index.php is what a ./index.php link resolves to
+     * from a page opened at /index.php/.
+     *
+     * @param Request $request
+     * @return array
+     */
+    public function getIncludeFile(Request $request): array
+    {
+        if (!in_array($request->getPathInfo(), ['/', '/index.php'], true)) {
+            return [];
+        }
+
+        return [
+            'dir' => '',
+            'file' => 'index.php',
+            'access' => true
+        ];
+    }
+
+    /**
+     * Configured root entry file named by the whole path
+     *
+     * The blocklist is anchored at the path start, so a looser match let /x.php/soap.php reach
+     * soap.php past it.
      *
      * @param Request $request
      * @return array
      */
     public function getEntrypointIncludeFile(Request $request): array
     {
-        $includeFile = [
-            'access' => false
-        ];
+        $file = substr($request->getPathInfo(), 1);
 
-        foreach ($this->legacyEntrypointFiles as $key => $config) {
-            if (strpos($request->getPathInfo(), '/' . $key) !== false) {
-                $includeFile = $config;
-                $includeFile['access'] = true;
-                break;
-            }
+        if (!isset($this->legacyEntrypointFiles[$file])) {
+            return [
+                'access' => false
+            ];
         }
+
+        $includeFile = $this->legacyEntrypointFiles[$file];
+        $includeFile['access'] = true;
 
         return $includeFile;
     }

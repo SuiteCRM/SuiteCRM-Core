@@ -107,11 +107,7 @@ class AbortEmailMarketing extends LegacyHandler implements ProcessHandlerInterfa
         return [
             $module => [
                 [
-                    'action' => 'create',
-                    'record' => $id
-                ],
-                [
-                    'action' => 'detail',
+                    'action' => 'edit',
                     'record' => $id
                 ]
             ],

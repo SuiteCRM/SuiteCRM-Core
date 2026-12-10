@@ -47,7 +47,7 @@ return static function (ContainerConfigurator $containerConfig) {
 
     $containerConfig->extension('framework', [
         'rate_limiter' => [
-            // define 2 rate limiters (one for username+IP, the other for IP)
+            // sign-in: one limiter for username+IP, the other for IP
             'username_ip_login' => [
                 'policy' => 'token_bucket',
                 'limit' => $maxAttempts,
@@ -56,6 +56,12 @@ return static function (ContainerConfigurator $containerConfig) {
             'ip_login' => [
                 'policy' => 'sliding_window',
                 'limit' => $ipLoginMaxAttempts,
+                'interval' => $loginThrottlingInterval,
+            ],
+            // 2FA codes checked while signed in, per user; the sign-in 2FA step goes through login_throttling
+            'two_factor_code' => [
+                'policy' => 'sliding_window',
+                'limit' => $maxAttempts,
                 'interval' => $loginThrottlingInterval,
             ],
         ],

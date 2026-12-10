@@ -27,7 +27,6 @@
 
 namespace App\MediaObjects\Controller;
 
-use App\Engine\LegacyHandler\AclHandler;
 use App\MediaObjects\Entity\ArchivedDocumentMediaObject;
 use App\MediaObjects\Entity\LegacyDocumentMediaObject;
 use App\MediaObjects\Entity\LegacyImageMediaObject;
@@ -38,6 +37,7 @@ use App\MediaObjects\Repository\LegacyDocumentMediaObjectRepository;
 use App\MediaObjects\Repository\LegacyImageMediaObjectRepository;
 use App\MediaObjects\Repository\PrivateDocumentMediaObjectRepository;
 use App\MediaObjects\Repository\PrivateImageMediaObjectRepository;
+use App\MediaObjects\Security\MediaObjectVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -53,8 +53,7 @@ class MediaController extends AbstractController
         protected PrivateDocumentMediaObjectRepository $privateDocumentRepository,
         protected PrivateImageMediaObjectRepository $privateImageRepository,
         protected LegacyDocumentMediaObjectRepository $legacyDocumentRepository,
-        protected LegacyImageMediaObjectRepository $legacyImageRepository,
-        protected AclHandler $aclHandler
+        protected LegacyImageMediaObjectRepository $legacyImageRepository
     ) {
     }
 
@@ -68,7 +67,7 @@ class MediaController extends AbstractController
             throw $this->createNotFoundException('Media object not found');
         }
 
-        if (!empty($mediaObject->parentId) && !empty($mediaObject->parentType) && !$this->aclHandler->checkRecordAccess($mediaObject->parentType, 'view', $mediaObject->parentId)) {
+        if (!$this->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
             throw $this->createNotFoundException('Media object not found');
         }
 
@@ -85,7 +84,7 @@ class MediaController extends AbstractController
             throw $this->createNotFoundException('Media object not found');
         }
 
-        if (!empty($mediaObject->parentId) && !empty($mediaObject->parentType) && !$this->aclHandler->checkRecordAccess($mediaObject->parentType, 'view', $mediaObject->parentId)) {
+        if (!$this->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
             throw $this->createNotFoundException('Media object not found');
         }
 
@@ -103,7 +102,7 @@ class MediaController extends AbstractController
             throw $this->createNotFoundException('Media object not found');
         }
 
-        if (!empty($mediaObject->parentId) && !empty($mediaObject->parentType) && !$this->aclHandler->checkRecordAccess($mediaObject->parentType, 'view', $mediaObject->parentId)) {
+        if (!$this->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
             throw $this->createNotFoundException('Media object not found');
         }
 
@@ -120,7 +119,7 @@ class MediaController extends AbstractController
             throw $this->createNotFoundException('Media object not found');
         }
 
-        if (!empty($mediaObject->parentId) && !empty($mediaObject->parentType) && !$this->aclHandler->checkRecordAccess($mediaObject->parentType, 'view', $mediaObject->parentId)) {
+        if (!$this->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
             throw $this->createNotFoundException('Media object not found');
         }
 
@@ -137,11 +136,7 @@ class MediaController extends AbstractController
             throw $this->createNotFoundException('Media object not found');
         }
 
-        if ($mediaObject->parentType === 'MediaObject' && $this->privateImageRepository->find($mediaObject->parentId) !== null) {
-            return $downloadHandler->downloadObject($mediaObject, 'file', PrivateImageMediaObject::class, $mediaObject->originalName);
-        }
-
-        if (!empty($mediaObject->parentId) && !empty($mediaObject->parentType) && !$this->aclHandler->checkRecordAccess($mediaObject->parentType, 'view', $mediaObject->parentId)) {
+        if (!$this->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
             throw $this->createNotFoundException('Media object not found');
         }
 

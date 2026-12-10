@@ -30,6 +30,7 @@ namespace App\Data\LegacyHandler;
 use App\Data\Entity\Record;
 use App\Data\Service\Record\RecordDeleteHandlers\RecordDeleteHandlerRunnerInterface;
 use App\Engine\LegacyHandler\LegacyHandler;
+use App\Engine\Service\AclManagerInterface;
 use App\Engine\LegacyHandler\LegacyScopeState;
 use App\Module\Service\ModuleNameMapperInterface;
 use App\Data\Service\RecordDeletionServiceInterface;
@@ -76,7 +77,8 @@ class RecordDeletionHandler extends LegacyHandler implements RecordDeletionServi
         ModuleNameMapperInterface $moduleNameMapper,
         RecordListProviderInterface $listViewProvider,
         RequestStack $session,
-        protected RecordDeleteHandlerRunnerInterface $deleteHandlerRunner
+        protected RecordDeleteHandlerRunnerInterface $deleteHandlerRunner,
+        protected AclManagerInterface $acl
     )
     {
         parent::__construct($projectDir, $legacyDir, $legacySessionName, $defaultSessionName, $legacyScopeState, $session);
@@ -137,7 +139,7 @@ class RecordDeletionHandler extends LegacyHandler implements RecordDeletionServi
         // may cause errors when there are related records.
         $bean = BeanFactory::newBean($legacyModuleName);
         $bean->retrieve($id);
-        if ($bean && $bean->id && $bean->ACLAccess('Delete')) {
+        if ($bean && $bean->id && $this->acl->hasBeanAccess($bean, 'Delete')) {
 
             $this->close();
             $this->deleteHandlerRunner->run($moduleName, $id, 'before-delete');

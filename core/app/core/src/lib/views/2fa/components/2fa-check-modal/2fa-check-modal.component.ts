@@ -26,9 +26,7 @@
 import {Component, HostListener, OnInit} from "@angular/core";
 import {NgbActiveModal} from "@ng-bootstrap/ng-bootstrap";
 import {LanguageStore} from "../../../../store/language/language.store";
-import {CheckTwoFactorCode} from "../../../../services/process/processes/check-two-factor-code/check-two-factor-code";
 import {TwoFactorCheckModalResult} from "./2fa-check-modal.model";
-import {MessageService} from "../../../../services/message/message.service";
 import {ButtonCallback, ButtonInterface} from "../../../../common/components/button/button.model";
 
 @Component({
@@ -44,14 +42,12 @@ export class TwoFactorCheckModalComponent implements OnInit{
 
     @HostListener('keyup.control.enter')
     onEnterKey() {
-        this.checkCode();
+        this.submitCode();
     }
 
     constructor(
         public activeModal: NgbActiveModal,
         protected language: LanguageStore,
-        protected message: MessageService,
-        protected checkTwoFactorCode: CheckTwoFactorCode
     ) {
     }
 
@@ -59,30 +55,25 @@ export class TwoFactorCheckModalComponent implements OnInit{
         this.checkCodeButtonConfig = {
             klass: 'btn btn-sm btn-main',
             onClick: ((): void => {
-                this.checkCode()
+                this.submitCode()
             }) as ButtonCallback,
             labelKey: 'LBL_VERIFY_2FA',
             titleKey: ''
         } as ButtonInterface;
     }
 
-    public checkCode() {
-        const authCode = this.authCode;
+    // The backend action checks the code; checking it here as well could pass and then expire (no TOTP leeway).
+    public submitCode() {
+        if (!this.authCode) {
+            return;
+        }
 
-        this.checkTwoFactorCode.checkCode(authCode).subscribe({
-            next: (response) => {
-                this.message.removeMessages();
-                this.closeModal(response.data.two_factor_complete)
-            },
-            error: () => {
-                this.message.addDangerMessageByKey('LBL_FACTOR_AUTH_FAIL')
-            }
-        });
+        this.closeModal(this.authCode);
     }
 
-    public closeModal(authComplete: boolean) {
+    public closeModal(authCode: string) {
         this.activeModal.close({
-            two_factor_complete: authComplete
+            auth_code: authCode
         } as TwoFactorCheckModalResult);
     }
 

@@ -244,9 +244,20 @@ class UsersController extends SugarController
 
     protected function action_disableTwoFactor()
     {
-        global $mod_strings;
-        $this->bean->is_totp_enabled = false;
-        $this->bean->save();
+        global $mod_strings, $app_strings, $current_user;
+
+        // Admin recovery for someone else's account only: turning off your own 2FA goes through
+        // the 2FA page, which needs your current code.
+        $isPost = ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST';
+        if (!$isPost || !is_admin($current_user) || empty($this->bean->id) || $this->bean->id === $current_user->id) {
+            SugarApplication::appendErrorMessage($app_strings['LBL_NOT_AUTHORIZED']);
+            SugarApplication::redirect('index.php?module=Users&action=DetailView&record=' . $this->bean->id);
+            return;
+        }
+
+        // User::save never writes the 2FA columns.
+        $db = DBManagerFactory::getInstance();
+        $db->query('UPDATE users SET is_totp_enabled = 0, totp_secret = NULL, backup_codes = NULL WHERE id = ' . $db->quoted($this->bean->id));
         SugarApplication::appendSuccessMessage($mod_strings['LBL_FACTOR_AUTH_DISABLE']);
         SugarApplication::redirect('index.php?module=Users&action=DetailView&record=' . $this->bean->id);
     }

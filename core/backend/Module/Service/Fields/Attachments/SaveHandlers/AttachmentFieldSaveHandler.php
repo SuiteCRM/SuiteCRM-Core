@@ -29,11 +29,14 @@ namespace App\Module\Service\Fields\Attachments\SaveHandlers;
 
 use App\Data\Entity\Record;
 use App\Data\Service\Record\RecordSaveHandlers\RecordFieldTypeSaveHandlerInterface;
+use App\Engine\Service\AclManagerInterface;
 use App\FieldDefinitions\Entity\FieldDefinition;
 use App\MediaObjects\Repository\MediaObjectManagerInterface;
+use App\MediaObjects\Security\MediaObjectVoter;
 use App\Module\Service\Fields\Attachments\AttachmentsManagerInterface;
 use App\Module\Service\ModuleNameMapperInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 
 #[Autoconfigure(lazy: true)]
@@ -43,6 +46,8 @@ class AttachmentFieldSaveHandler implements RecordFieldTypeSaveHandlerInterface
         protected MediaObjectManagerInterface $mediaObjectManager,
         protected ModuleNameMapperInterface $moduleNameMapper,
         protected AttachmentsManagerInterface $attachmentsManager,
+        protected AuthorizationCheckerInterface $authorizationChecker,
+        protected AclManagerInterface $aclManager,
     ) {
     }
 
@@ -157,6 +162,10 @@ class AttachmentFieldSaveHandler implements RecordFieldTypeSaveHandlerInterface
                 continue;
             }
 
+            if (!$this->authorizationChecker->isGranted(MediaObjectVoter::LINK, $mediaObject)) {
+                continue;
+            }
+
             $mediaObject->setParentType($parentType);
             $mediaObject->setParentId($parentId);
             $mediaObject->setParentField($field);
@@ -220,6 +229,11 @@ class AttachmentFieldSaveHandler implements RecordFieldTypeSaveHandlerInterface
             $receivedItems[$type] = $receivedItemsByType;
 
             if (isset($currentLinkedAttachmentsMap[$type][$sourceId])) {
+                continue;
+            }
+
+            // The attachment type is the source record's module.
+            if (!$this->aclManager->checkRecordAccess($type, 'view', $sourceId)) {
                 continue;
             }
 

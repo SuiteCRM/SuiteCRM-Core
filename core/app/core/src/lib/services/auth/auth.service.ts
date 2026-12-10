@@ -204,7 +204,7 @@ export class AuthService {
         return this.http.get(route, {headers});
     }
 
-    public disable2fa(): Observable<any> {
+    public disable2fa(authCode = ''): Observable<any> {
         let route = './2fa/disable';
         route = this.baseRoute.appendNativeAuth(route);
 
@@ -214,7 +214,7 @@ export class AuthService {
             'Content-Type': 'application/json',
         });
 
-        return this.http.get(route, {headers});
+        return this.http.post(route, {auth_code: authCode}, {headers});
     }
 
     public check2fa(code: string): Observable<any> {

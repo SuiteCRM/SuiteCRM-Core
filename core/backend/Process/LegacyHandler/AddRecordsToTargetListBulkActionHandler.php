@@ -42,6 +42,7 @@ class AddRecordsToTargetListBulkActionHandler extends LegacyHandler implements P
 {
     protected const MSG_OPTIONS_NOT_FOUND = 'Process options is not defined';
     protected const PROCESS_TYPE = 'bulk-records-to-target-list';
+    protected const TARGET_LIST_MODULE = 'ProspectLists';
 
     /**
      * @var LoggerInterface
@@ -118,18 +119,20 @@ class AddRecordsToTargetListBulkActionHandler extends LegacyHandler implements P
         $baseIds = $options['ids'] ?? [];
         $modalRecord = $options['modalRecord'] ?? [];
         $modalModule = $modalRecord['module'] ?? '';
+        $modalId = $modalRecord['id'] ?? '';
 
-        return [
-            $baseModule => [
-                [
-                    'action' => 'view',
-                    'ids' => $baseIds
-                ]
-            ],
-            $modalModule => [
-                ['action' => 'view']
-            ],
+        // Appended rather than keyed literally, so the same module on both sides cannot drop a check
+        $acls = [];
+        $acls[$baseModule][] = [
+            'action' => 'edit',
+            'ids' => $baseIds
         ];
+        $acls[$modalModule][] = [
+            'action' => 'edit',
+            'record' => $modalId
+        ];
+
+        return $acls;
     }
 
     /**
@@ -165,7 +168,7 @@ class AddRecordsToTargetListBulkActionHandler extends LegacyHandler implements P
             'id' => $modalId
         ] = $modalRecord;
 
-        if (empty($baseModule) || empty($baseIds) || empty($modalModule) || empty($modalId)) {
+        if (empty($baseModule) || empty($baseIds) || !is_array($baseIds) || empty($modalModule) || empty($modalId)) {
             throw new InvalidArgumentException(self::MSG_OPTIONS_NOT_FOUND);
         }
     }
@@ -175,6 +178,15 @@ class AddRecordsToTargetListBulkActionHandler extends LegacyHandler implements P
      */
     public function run(Process $process)
     {
+        $modalModule = $process->getOptions()['modalRecord']['module'] ?? '';
+        if ($this->moduleNameMapper->toLegacy($modalModule) !== self::TARGET_LIST_MODULE) {
+            $process->setStatus('error');
+            $process->setMessages(['LBL_ACCESS_DENIED']);
+            $process->setData(['reload' => false]);
+
+            return;
+        }
+
         $this->init();
 
         /* @noinspection PhpIncludeInspection */

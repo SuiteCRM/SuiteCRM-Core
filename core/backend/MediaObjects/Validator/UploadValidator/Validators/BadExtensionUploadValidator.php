@@ -30,6 +30,7 @@ namespace App\MediaObjects\Validator\UploadValidator\Validators;
 use App\MediaObjects\Validator\UploadValidator\UploadValidatorInterface;
 use App\SystemConfig\Service\SystemConfigProviderInterface;
 use Symfony\Component\HttpFoundation\File\File;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -87,14 +88,29 @@ class BadExtensionUploadValidator implements UploadValidatorInterface
                 'exe',
                 'bat',
                 'cmd',
-                'sh'
+                'sh',
+                'svg',
+                'svgz',
+                'xml',
+                'xhtml',
+                'shtml',
+                'swf'
             ];
         }
 
-        $fileExtension = strtolower($value->getClientOriginalExtension());
-        if (in_array($fileExtension, $notSupportedTypes)) {
-            $context->buildViolation($this->getErrorMessageLabelKey())
-                    ->addViolation();
+        $extensions = [];
+        if ($value instanceof UploadedFile) {
+            $extensions[] = strtolower((string)$value->getClientOriginalExtension());
+        }
+        $extensions[] = strtolower((string)$value->guessExtension());
+
+        foreach (array_filter($extensions) as $extension) {
+            if (in_array($extension, $notSupportedTypes, true)) {
+                $context->buildViolation($this->getErrorMessageLabelKey())
+                        ->addViolation();
+
+                return;
+            }
         }
     }
 }

@@ -31,8 +31,10 @@ use App\Data\Entity\Record;
 use App\Data\Service\Record\RecordSaveHandlers\RecordFieldTypeSaveHandlerInterface;
 use App\FieldDefinitions\Entity\FieldDefinition;
 use App\MediaObjects\Repository\MediaObjectManagerInterface;
+use App\MediaObjects\Security\MediaObjectVoter;
 use App\Module\Service\ModuleNameMapperInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 
 #[Autoconfigure(lazy: true)]
@@ -40,7 +42,8 @@ class FileFieldSaveHandler implements RecordFieldTypeSaveHandlerInterface
 {
     public function __construct(
         protected MediaObjectManagerInterface $mediaObjectManager,
-        protected ModuleNameMapperInterface $moduleNameMapper
+        protected ModuleNameMapperInterface $moduleNameMapper,
+        protected AuthorizationCheckerInterface $authorizationChecker
     ) {
     }
 
@@ -126,6 +129,11 @@ class FileFieldSaveHandler implements RecordFieldTypeSaveHandlerInterface
         $mediaObject = $this->mediaObjectManager->getMediaObject($storageType, $mediaObjectId);
 
         if (!$mediaObject) {
+            return;
+        }
+
+        $isLinked = in_array($mediaObject->getId(), array_map(static fn($linked) => $linked->getId(), $currentMediaObjects), true);
+        if (!$isLinked && !$this->authorizationChecker->isGranted(MediaObjectVoter::LINK, $mediaObject)) {
             return;
         }
 

@@ -27,5 +27,5 @@
 export interface TwoFactorCheckModalResult {
     [key: string]: any;
 
-    two_factor_complete: boolean
+    auth_code: string
 }

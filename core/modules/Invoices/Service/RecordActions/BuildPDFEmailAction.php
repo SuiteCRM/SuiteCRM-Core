@@ -128,7 +128,8 @@ class BuildPDFEmailAction extends BuildPDFEmail implements ProcessHandlerInterfa
 
         $to = $this->calculateToField($record);
 
-        $pdf = $this->pdfManager->generatePdf($module, $id, $templateId, [],true);
+        // Temporary and with no Note: saving the sent email only links the sender's own temporary uploads.
+        $pdf = $this->pdfManager->generatePdf($module, $id, $templateId, ['createNote' => false], true);
 
         if ($pdf === null) {
             $process->setStatus('error');

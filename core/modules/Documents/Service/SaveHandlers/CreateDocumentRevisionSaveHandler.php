@@ -34,9 +34,11 @@ use App\FieldDefinitions\Entity\FieldDefinition;
 use App\FieldDefinitions\Service\FieldDefinitionsProviderInterface;
 use App\MediaObjects\Entity\MediaObjectInterface;
 use App\MediaObjects\Repository\MediaObjectManagerInterface;
+use App\MediaObjects\Security\MediaObjectVoter;
 use App\Module\Documents\LegacyHandler\DocumentsManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autoconfigure;
 use Symfony\Component\Mime\MimeTypes;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 #[Autoconfigure(lazy: true)]
 class CreateDocumentRevisionSaveHandler implements RecordFieldSaveHandlerInterface
@@ -46,6 +48,7 @@ class CreateDocumentRevisionSaveHandler implements RecordFieldSaveHandlerInterfa
         protected MediaObjectManagerInterface $mediaObjectManager,
         protected FieldDefinitionsProviderInterface $fieldDefinitionsProvider,
         protected DocumentsManagerInterface $documentsManager,
+        protected AuthorizationCheckerInterface $authorizationChecker,
     )
     {
     }
@@ -114,6 +117,10 @@ class CreateDocumentRevisionSaveHandler implements RecordFieldSaveHandlerInterfa
 
         if (empty($currentDocumentRevision?->getId())) {
             $mediaObject = $this->getMediaObject($mediaObjectId, $fieldVardef['metadata']['storage_type'] ?? 'private-documents');
+            if ($mediaObject === null || !$this->authorizationChecker->isGranted(MediaObjectVoter::LINK, $mediaObject)) {
+                return;
+            }
+
             $this->createDocumentRevision($savedRecord, $inputRecord, $mediaObject);
             return;
         }
@@ -135,6 +142,9 @@ class CreateDocumentRevisionSaveHandler implements RecordFieldSaveHandlerInterfa
         }
 
         $mediaObject = $this->getMediaObject($mediaObjectId, $fieldVardef['metadata']['storage_type'] ?? 'private-documents');
+        if ($mediaObject === null || !$this->authorizationChecker->isGranted(MediaObjectVoter::LINK, $mediaObject)) {
+            return;
+        }
 
         $this->createDocumentRevision($savedRecord, $inputRecord, $mediaObject, $currentDocumentRevision);
     }

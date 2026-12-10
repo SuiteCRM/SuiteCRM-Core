@@ -31,12 +31,14 @@ use App\Data\Entity\Record;
 use App\FieldDefinitions\Service\FieldDefinitionsProviderInterface;
 use App\MediaObjects\Entity\MediaObjectInterface;
 use App\MediaObjects\Repository\DefaultMediaObjectManager;
+use App\MediaObjects\Security\MediaObjectVoter;
 use App\MediaObjects\Services\MediaObjectFileHandler;
 use App\Module\Service\Fields\Attachments\AttachmentTypeHandlers\AttachmentTypeHandlers;
 use App\Module\Service\ModuleNameMapperInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mime\Address;
 use Symfony\Component\Mime\Email;
+use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 class RecordToEmailService
 {
@@ -48,6 +50,7 @@ class RecordToEmailService
         protected MediaObjectFileHandler $mediaObjectFileHandler,
         protected AttachmentTypeHandlers $attachmentTypeHandlers,
         protected ModuleNameMapperInterface $moduleNameMapper,
+        protected AuthorizationCheckerInterface $authorizationChecker,
     )
     {
     }
@@ -157,7 +160,7 @@ class RecordToEmailService
                 $storageType = $emailStorage;
             } else {
                 $mediaObject = $this->getLatestAttachment($attachment);
-                if (!$mediaObject) {
+                if (!$mediaObject || !$this->isAccessibleToSender($mediaObject)) {
                     continue;
                 }
                 $mediaObjects[] = $mediaObject;
@@ -169,11 +172,27 @@ class RecordToEmailService
                 $this->logger->warning('Attachment with id '.$attachment['id'].' not found');
                 continue;
             }
+
+            if (!$this->isAccessibleToSender($mediaObject)) {
+                continue;
+            }
             $mediaObject->contentUrl = $this->defaultMediaObjectManager->buildContentUrl($storageType, $mediaObject);
             $mediaObjects[] = $mediaObject;
         }
 
         return $mediaObjects;
+    }
+
+    // The ids come from the request and the email goes out before the save handlers run.
+    protected function isAccessibleToSender(MediaObjectInterface $mediaObject): bool
+    {
+        if ($this->authorizationChecker->isGranted(MediaObjectVoter::VIEW, $mediaObject)) {
+            return true;
+        }
+
+        $this->logger->warning('Attachment with id '.$mediaObject->getId().' is not accessible to the sender');
+
+        return false;
     }
 
     protected function getStorageType(Record $emailRecord): string
@@ -211,14 +230,19 @@ class RecordToEmailService
         }
     }
 
-    public function validateAttachments(array $emailRecordAttributes): array
+    public function validateAttachments(Record $emailRecord): array
     {
-        $attachments = $emailRecordAttributes['email_attachments'] ?? [];
+        $attachments = $emailRecord->getAttributes()['email_attachments'] ?? [];
+        $emailStorage = $this->getStorageType($emailRecord);
 
         foreach ($attachments as $attachment) {
             $attachmentType = $attachment['attributes']['attachmentType'] ?? 'file';
 
             if ($attachmentType === 'file') {
+                $mediaObject = $this->defaultMediaObjectManager->getMediaObject($emailStorage, $attachment['id'] ?? '');
+                if ($mediaObject && !$this->isAccessibleToSender($mediaObject)) {
+                    return ['labelKey' => 'LBL_EMAIL_ATTACHMENT_NOT_ACCESSIBLE'];
+                }
                 continue;
             }
 
@@ -237,6 +261,11 @@ class RecordToEmailService
 
             if (!empty($first['attributes']['status']) && $first['attributes']['status'] === 'error') {
                 return ['labelKey' => 'LBL_EMAIL_ATTACHMENT_DOCUMENT_DELETED'];
+            }
+
+            $mediaObject = $this->getLatestAttachment($attachment);
+            if ($mediaObject && !$this->isAccessibleToSender($mediaObject)) {
+                return ['labelKey' => 'LBL_EMAIL_ATTACHMENT_NOT_ACCESSIBLE'];
             }
         }
 

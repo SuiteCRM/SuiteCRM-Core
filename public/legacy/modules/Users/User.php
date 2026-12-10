@@ -941,13 +941,9 @@ class User extends Person implements EmailInterface
                 $this->setPreference('timezone', $timezone, 0, 'global');
             }
 
-            if (isset($_POST['ut'])) {
-                $value = $_POST['ut'] === 'on' ? '0' : '1';
-                $this->setPreference('ut', $value, 0, 'global');
-            } else {
-                $ut = $this->getCurrentPreference('ut');
-                $this->setPreference('ut', $ut ?? '1', 0, 'global');
-            }
+            // Unlike the preferences around it, a missing 'ut' isn't "keep": an unticked box posts nothing,
+            // and neither does the user wizard when it finishes.
+            $this->setPreference('ut', ($_POST['ut'] ?? '') === 'on' ? '0' : '1', 0, 'global');
             if (isset($_POST['currency'])) {
                 $this->setPreference('currency', $_POST['currency'], 0, 'global');
             } else {

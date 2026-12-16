@@ -48,6 +48,8 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
 {
     public const HANDLER_KEY = 'list-view';
 
+    private const COLLECTION_MODULES = ['Activities', 'History'];
+
     /**
      * @var ModuleNameMapperInterface
      */
@@ -143,12 +145,14 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
             return $recordList;
         }
 
-        $bean = BeanFactory::newBean($legacyModuleName);
-        if (!($bean instanceof SugarBean) || !$this->acl->hasBeanAccess($bean, 'list')) {
-            $recordList = new RecordList();
-            $recordList->setId($moduleName);
-            $recordList->setRecords([]);
-            return $recordList;
+        if (!in_array($legacyModuleName, self::COLLECTION_MODULES, true)) {
+            $bean = BeanFactory::newBean($legacyModuleName);
+            if (!($bean instanceof SugarBean) || !$this->acl->hasBeanAccess($bean, 'list')) {
+                $recordList = new RecordList();
+                $recordList->setId($moduleName);
+                $recordList->setRecords([]);
+                return $recordList;
+            }
         }
 
         $moduleName = $this->validateModuleName($moduleName);

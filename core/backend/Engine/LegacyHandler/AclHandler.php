@@ -72,17 +72,6 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
     protected const VIEW_ACTIONS = ['view', 'detail', 'detailview'];
 
     /**
-     * The fields that point a bean to its parent record. Must match ParentAccessResolver::PARENTS,
-     * which is private.
-     */
-    protected const PARENT_REFERENCE_FIELDS = [
-        'AOS_Products_Quotes' => ['parent_type', 'parent_id'],
-        'AOS_Line_Item_Groups' => ['parent_type', 'parent_id'],
-        'DocumentRevisions' => ['document_id'],
-        'CampaignTrackers' => ['campaign_id'],
-    ];
-
-    /**
      * @var ModuleNameMapperInterface
      */
     private $moduleNameMapper;
@@ -255,7 +244,7 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
             // Removing a revision, a line item or a tracker URL is an edit of its parent, as in the classic views.
             $parentAction = $action === 'delete' ? 'edit' : $action;
 
-            if ($this->hasParentReference($bean)) {
+            if ($parentAccess->hasParentReference($bean)) {
                 return $parentAccess->aclAccess($bean, $parentAction);
             }
 
@@ -278,22 +267,6 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
         }
 
         return false;
-    }
-
-    protected function hasParentReference(SugarBean $bean): bool
-    {
-        $fields = self::PARENT_REFERENCE_FIELDS[$bean->module_name] ?? null;
-        if ($fields === null) {
-            return !empty($bean->id);
-        }
-
-        foreach ($fields as $field) {
-            if (empty($bean->$field)) {
-                return false;
-            }
-        }
-
-        return true;
     }
 
     protected function hasCampaignLogAccess(SugarBean $bean, string $action): bool

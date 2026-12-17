@@ -106,6 +106,26 @@ class ParentAccessResolver
     }
 
     /**
+     * Whether $bean's parent fields are filled in, whether or not they point to a record that exists.
+     *
+     * @param SugarBean $bean
+     * @return bool
+     */
+    public function hasParentReference(SugarBean $bean): bool
+    {
+        $definition = $this->getParentDefinition($bean);
+        if ($definition === null) {
+            return false;
+        }
+
+        if (isset($definition['type_field']) && empty($bean->{$definition['type_field']})) {
+            return false;
+        }
+
+        return !empty($bean->{$definition['id_field']});
+    }
+
+    /**
      * @param SugarBean $bean
      * @param string $view
      * @param User $user

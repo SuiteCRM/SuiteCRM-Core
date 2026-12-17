@@ -74,11 +74,27 @@ interface AclManagerInterface
      *
      * Admin-only modules (Schedulers, OAuth2Clients, ACLRoles, Currencies, ...) do not
      * implement ACL, so SugarBean::ACLAccess() returns true for everyone. Require admin
-     * for those; otherwise defer to the record-level ACL check.
+     * for those; otherwise defer to the record-level ACL check. Non-ACL modules that belong to a
+     * parent record (ParentAccessResolver: line items, document revisions, tracker URLs) follow
+     * the ACL of that parent. A few others used in the user views keep a per-module rule for
+     * regular users.
+     *
+     * Rules can depend on fields the request sets (owner, parent record), so a save is checked
+     * again once those fields are applied.
      *
      * @param SugarBean $bean
      * @param string $action
      * @return bool
      */
     public function hasBeanAccess(SugarBean $bean, string $action): bool;
+
+    /**
+     * SQL condition that limits a list of $bean's module to the records the current user may list,
+     * for the modules whose rows hasBeanAccess() can't filter on an empty bean. Empty when no
+     * condition is needed.
+     *
+     * @param SugarBean $bean
+     * @return string
+     */
+    public function getListAccessWhere(SugarBean $bean): string;
 }

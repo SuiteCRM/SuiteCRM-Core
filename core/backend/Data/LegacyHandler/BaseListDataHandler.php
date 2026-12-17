@@ -29,11 +29,13 @@
 namespace App\Data\LegacyHandler;
 
 use App\Data\LegacyHandler\FilterMapper\LegacyFilterMapper;
+use App\Engine\Service\AclManagerInterface;
 use BeanFactory;
 use InvalidArgumentException;
 use ListViewDataPort;
 use SearchForm;
 use SugarBean;
+use Symfony\Contracts\Service\Attribute\Required;
 use ViewList;
 
 abstract class BaseListDataHandler
@@ -48,6 +50,8 @@ abstract class BaseListDataHandler
      */
     protected $recordMapper;
 
+    protected ?AclManagerInterface $acl = null;
+
     /**
      * ListDataHandler constructor.
      * @param LegacyFilterMapper $legacyFilterMapper
@@ -60,6 +64,13 @@ abstract class BaseListDataHandler
     {
         $this->legacyFilterMapper = $legacyFilterMapper;
         $this->recordMapper = $recordMapper;
+    }
+
+    // Setter injection keeps the constructor of this base class and its subclasses unchanged.
+    #[Required]
+    public function setAclManager(AclManagerInterface $acl): void
+    {
+        $this->acl = $acl;
     }
 
     /**
@@ -124,6 +135,11 @@ abstract class BaseListDataHandler
         $params = $this->getSortingParams($criteria);
 
         $where = $this->buildFilterClause($bean, $searchForm);
+
+        $accessWhere = $this->acl?->getListAccessWhere($bean) ?? '';
+        if ($accessWhere !== '') {
+            $where = $where === '' ? $accessWhere : "($where) AND ($accessWhere)";
+        }
 
         $queryFields = $this->buildFilterFields($bean);
 

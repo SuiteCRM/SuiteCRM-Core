@@ -268,6 +268,7 @@ class RecordHandler extends LegacyHandler implements RecordProviderInterface
         }
 
         if (!$this->acl->hasBeanAccess($bean, 'save')) {
+            $this->close();
             throw new AccessDeniedHttpException();
         }
 
@@ -290,6 +291,11 @@ class RecordHandler extends LegacyHandler implements RecordProviderInterface
 
         $this->setFields($bean, $record->getAttributes());
         $this->setUpdatedFields($bean, $record->getAttributes());
+
+        if (!$bean->bean_implements('ACL') && !$this->acl->hasBeanAccess($bean, 'save')) {
+            $this->close();
+            throw new AccessDeniedHttpException();
+        }
 
         $this->save($bean);
 

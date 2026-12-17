@@ -39,6 +39,25 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
     public const HANDLER_KEY = 'acl-handler';
 
     /**
+     * Non-ACL modules whose records belong to a user: any action on the user's own records.
+     * New records are assigned to the current user by the save handler.
+     */
+    public const OWN_RECORD_MODULES = ['SavedSearch'];
+
+    /**
+     * Non-ACL modules any user may list and view, but not change.
+     */
+    public const READ_ONLY_MODULES = ['Employees', 'CampaignLog'];
+
+    /**
+     * Non-ACL modules that follow the ACL of another module.
+     */
+    public const ACL_PARENT_MODULES = ['DocumentRevisions' => 'Documents'];
+
+    protected const LIST_ACTIONS = ['list', 'index', 'listview'];
+    protected const VIEW_ACTIONS = ['view', 'detail', 'detailview'];
+
+    /**
      * @var ModuleNameMapperInterface
      */
     private $moduleNameMapper;
@@ -137,10 +156,48 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
         global $current_user;
 
         if (!$bean->bean_implements('ACL')) {
-            return is_admin($current_user);
+            return is_admin($current_user) || $this->hasUserModuleAccess($bean, strtolower($action));
         }
 
         return $bean->ACLAccess($action);
+    }
+
+    /**
+     * Access of a regular user to the non-ACL modules used in the user views.
+     * Every other non-ACL module stays admin-only.
+     *
+     * @param SugarBean $bean
+     * @param string $action lower case
+     * @return bool
+     */
+    protected function hasUserModuleAccess(SugarBean $bean, string $action): bool
+    {
+        global $current_user;
+
+        $module = $bean->module_dir ?? '';
+
+        if (in_array($module, self::OWN_RECORD_MODULES, true)) {
+            // Listing has no record to check (the list handler passes an empty bean).
+            if (in_array($action, self::LIST_ACTIONS, true)) {
+                return true;
+            }
+
+            $owner = $bean->assigned_user_id ?? '';
+
+            return $owner !== '' && $owner === ($current_user->id ?? null);
+        }
+
+        if (in_array($module, self::READ_ONLY_MODULES, true)) {
+            return in_array($action, array_merge(self::LIST_ACTIONS, self::VIEW_ACTIONS), true);
+        }
+
+        if (isset(self::ACL_PARENT_MODULES[$module])) {
+            $parent = BeanFactory::newBean(self::ACL_PARENT_MODULES[$module]);
+
+            return $parent instanceof SugarBean && $parent->ACLAccess($action);
+        }
+
+        return false;
     }
 
     /**

@@ -74,7 +74,9 @@ interface AclManagerInterface
      *
      * Admin-only modules (Schedulers, OAuth2Clients, ACLRoles, Currencies, ...) do not
      * implement ACL, so SugarBean::ACLAccess() returns true for everyone. Require admin
-     * for those; otherwise defer to the record-level ACL check.
+     * for those; otherwise defer to the record-level ACL check. A few non-ACL modules used in
+     * the user views (saved filters, employees, document revisions, campaign log) keep a
+     * per-module rule for regular users.
      *
      * @param SugarBean $bean
      * @param string $action

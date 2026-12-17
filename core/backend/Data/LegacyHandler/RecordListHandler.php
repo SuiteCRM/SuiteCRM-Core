@@ -49,6 +49,11 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
     public const HANDLER_KEY = 'list-view';
 
     /**
+     * Legacy pseudo-modules that only exist as collection subpanels.
+     */
+    public const COLLECTION_MODULES = ['History', 'Activities'];
+
+    /**
      * @var ModuleNameMapperInterface
      */
     private $moduleNameMapper;
@@ -143,12 +148,16 @@ class RecordListHandler extends LegacyHandler implements RecordListProviderInter
             return $recordList;
         }
 
-        $bean = BeanFactory::newBean($legacyModuleName);
-        if (!($bean instanceof SugarBean) || !$this->acl->hasBeanAccess($bean, 'list')) {
-            $recordList = new RecordList();
-            $recordList->setId($moduleName);
-            $recordList->setRecords([]);
-            return $recordList;
+        // History and Activities are collection pseudo-modules (they merge Calls, Meetings, Tasks,
+        // Notes and Emails): they have no bean, so only the accessible-modules check above applies.
+        if (!in_array($legacyModuleName, self::COLLECTION_MODULES, true)) {
+            $bean = BeanFactory::newBean($legacyModuleName);
+            if (!($bean instanceof SugarBean) || !$this->acl->hasBeanAccess($bean, 'list')) {
+                $recordList = new RecordList();
+                $recordList->setId($moduleName);
+                $recordList->setRecords([]);
+                return $recordList;
+            }
         }
 
         $moduleName = $this->validateModuleName($moduleName);

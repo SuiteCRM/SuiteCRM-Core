@@ -57,6 +57,12 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
     protected const CAMPAIGN_LOG_PARENTS = ['marketing_id' => 'EmailMarketing', 'campaign_id' => 'Campaigns'];
 
     /**
+     * ACL modules whose ACLAccess() refuses listing, to close their legacy list view, while their list
+     * query only returns the current user's own records.
+     */
+    public const OWN_LIST_MODULES = ['Alerts'];
+
+    /**
      * Non-ACL modules that regular users may list and view, but not change, when they may do so on
      * another module. For modules ParentAccessResolver has no rule for.
      */
@@ -175,6 +181,11 @@ class AclHandler extends LegacyHandler implements AclManagerInterface
         global $current_user;
 
         $normalizedAction = strtolower($action);
+
+        if (in_array($bean->module_dir ?? '', self::OWN_LIST_MODULES, true)
+            && in_array($normalizedAction, self::LIST_ACTIONS, true)) {
+            return true;
+        }
 
         if (!$bean->bean_implements('ACL')) {
             return is_admin($current_user) || $this->hasUserModuleAccess($bean, $normalizedAction);

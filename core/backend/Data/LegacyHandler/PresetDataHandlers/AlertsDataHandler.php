@@ -31,6 +31,7 @@ namespace App\Data\LegacyHandler\PresetDataHandlers;
 use App\Data\LegacyHandler\ListData;
 use App\Data\LegacyHandler\ListDataHandler;
 use App\Data\LegacyHandler\PresetListDataHandlerInterface;
+use SugarBean;
 
 class AlertsDataHandler extends ListDataHandler implements PresetListDataHandlerInterface
 {
@@ -50,6 +51,19 @@ class AlertsDataHandler extends ListDataHandler implements PresetListDataHandler
     public function getType(): string
     {
         return 'alerts';
+    }
+
+    protected function getBean(string $module): SugarBean
+    {
+        global $current_user;
+
+        $bean = parent::getBean($module);
+
+        // Alert::ACLAccess() refuses any alert that isn't the user's own, including the list seed once the
+        // list port gives it the id [SELECT_ID_LIST]. The list query only returns the user's own alerts anyway.
+        $bean->assigned_user_id = $current_user->id ?? '';
+
+        return $bean;
     }
 
     /**

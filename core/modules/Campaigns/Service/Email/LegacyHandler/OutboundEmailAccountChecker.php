@@ -65,6 +65,11 @@ class OutboundEmailAccountChecker extends LegacyHandler
         return $this->legacyMailer->isConnected($outboundEmailId);
     }
 
+    public function isConnectedForScheduledCampaign(string $outboundEmailId): bool
+    {
+        return $this->legacyMailer->isConnected($outboundEmailId, useSelectedAccount: true);
+    }
+
     public function isConfigured(string $outboundEmailId): bool
     {
         $this->init();

@@ -302,7 +302,7 @@ class DefaultEmailQueueProcessor implements EmailQueueProcessorInterface
             return false;
         }
 
-        return $this->outboundEmailAccountChecker->isConnected($outboundEmailId);
+        return $this->outboundEmailAccountChecker->isConnectedForScheduledCampaign($outboundEmailId);
     }
 
     protected function getBatchSize(): int

@@ -309,13 +309,22 @@ class LegacyMailer extends LegacyHandler
         return new \SugarPHPMailer();
     }
 
-    public function isConnected($id): bool
+    public function isConnected($id, bool $useSelectedAccount = false): bool
     {
         $this->init();
         $this->startLegacyApp();
         $mailer = $this->getSugarMailer();
-        $mailer->setMailerFromId($id);
         try {
+            if ($useSelectedAccount) {
+                $outbound = \BeanFactory::getBean('OutboundEmailAccounts', $id);
+                if (empty($outbound->id) || !empty($outbound->deleted) || !isSmtp($outbound->mail_sendtype ?? '')) {
+                    return false;
+                }
+                $this->setMailer($mailer, $outbound);
+            } else {
+                $mailer->setMailerFromId($id);
+            }
+
             $connection = $mailer->smtpConnect();
         } catch (\Exception $e) {
             $this->logger->error('LegacyMailer::isConnected | Error connecting to SMTP server for Outbound Email Account with id - ' . $id . ' | message - ' . $e->getMessage(), ['trace' => $e->getTrace()]);

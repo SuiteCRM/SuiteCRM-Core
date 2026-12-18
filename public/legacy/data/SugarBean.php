@@ -4219,7 +4219,9 @@ class SugarBean
                         }
 
                         if (!$buildWhere) {
-                            $tableAliases[$params['join_table_alias']] = $data['table'];
+                            if (isset($data['table'])) {
+                                $tableAliases[$params['join_table_alias']] = $data['table'];
+                            }
                             $db_field = $this->db->concat($params['join_table_alias'], $data['db_concat_fields']);
                             $where = preg_replace('/' . $data['name'] . '/', $db_field, $where);
 
@@ -4232,7 +4234,9 @@ class SugarBean
                             }
                         }
                     } else {
-                        $tableAliases[$params['join_table_alias']] = $data['table'];
+                        if (isset($data['table'])) {
+                            $tableAliases[$params['join_table_alias']] = $data['table'];
+                        }
                         $where = preg_replace(
                             '/(^|[\s(])' . $data['name'] . '/',
                             '${1}' . $params['join_table_alias'] . '.' . $data['rname'],

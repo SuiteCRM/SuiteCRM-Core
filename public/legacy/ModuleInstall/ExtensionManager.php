@@ -230,10 +230,15 @@ class ExtensionManager
         }
 
         $extensionContents .= PHP_EOL;
+        $file = "custom/$extPath/$targetFileName";
 
-        $out = sugar_fopen("custom/$extPath/$targetFileName", 'wb');
-        fwrite($out, $extensionContents);
-        fclose($out);
+        // Leave an up-to-date file alone, and replace a changed one atomically: other requests include
+        // these files at the same time and must never read a truncated one.
+        if (is_file($file) && file_get_contents($file) === $extensionContents) {
+            return;
+        }
+
+        sugar_file_put_contents_atomic($file, $extensionContents);
     }
 
     /**

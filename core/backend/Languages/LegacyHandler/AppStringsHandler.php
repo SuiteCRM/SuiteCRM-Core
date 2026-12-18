@@ -226,7 +226,7 @@ class AppStringsHandler extends LegacyHandler implements AppStringsProviderInter
             return;
         }
 
-        $moduleLanguage = return_module_language($language, $module, true);
+        $moduleLanguage = return_module_language($language, $module);
 
         foreach ($languageKeys as $key) {
             if (isset($moduleLanguage[$key])) {

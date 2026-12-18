@@ -791,6 +791,22 @@ abstract class DBManager
 
 
     /**
+     * Formats a vardef or index attribute for the comments of the repair SQL: some attributes are
+     * arrays (e.g. the "validation" of an int field).
+     *
+     * @param mixed $value
+     * @return string
+     */
+    protected function repairParamToString($value): string
+    {
+        if (is_array($value)) {
+            return (string)json_encode($value);
+        }
+
+        return (string)$value;
+    }
+
+    /**
      * Builds the SQL commands that repair a table structure
      *
      * @param  string $tablename
@@ -880,12 +896,12 @@ abstract class DBManager
                 //fields are different lets alter it
                 $sql .= "/*MISMATCH WITH DATABASE - $name -  ROW ";
                 foreach ($compareFieldDefs[$name] as $rKey => $rValue) {
-                    $sql .= "[$rKey] => '$rValue'  ";
+                    $sql .= "[$rKey] => '" . $this->repairParamToString($rValue) . "'  ";
                 }
                 $sql .= "*/\n";
                 $sql .= "/* VARDEF - $name -  ROW";
                 foreach ($value as $rKey => $rValue) {
-                    $sql .= "[$rKey] => '$rValue'  ";
+                    $sql .= "[$rKey] => '" . $this->repairParamToString($rValue) . "'  ";
                 }
                 $sql .= "*/\n";
 
@@ -995,7 +1011,7 @@ abstract class DBManager
                     $sql .= "<$n1>";
                     if ($n1 == 'fields') {
                         foreach ($t1 as $rKey => $rValue) {
-                            $sql .= "[$rKey] => '$rValue'  ";
+                            $sql .= "[$rKey] => '" . $this->repairParamToString($rValue) . "'  ";
                         }
                     } else {
                         $sql .= " $t1 ";
@@ -1007,7 +1023,7 @@ abstract class DBManager
                     $sql .= "<$n1>";
                     if ($n1 == 'fields') {
                         foreach ($t1 as $rKey => $rValue) {
-                            $sql .= "[$rKey] => '$rValue'  ";
+                            $sql .= "[$rKey] => '" . $this->repairParamToString($rValue) . "'  ";
                         }
                     } else {
                         $sql .= " $t1 ";

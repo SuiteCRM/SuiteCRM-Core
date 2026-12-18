@@ -2,7 +2,7 @@
   <img width="180px" height="41px" src="https://suitecrm.com/wp-content/uploads/2017/12/logo.png" align="right" />
 </a>
 
-# SuiteCRM 8.10.3
+# SuiteCRM 8.10.4
 
 [![contributions welcome](https://img.shields.io/badge/contributions-welcome-brightgreen.svg?style=flat)](https://github.com/SuiteCRM/SuiteCRM-Core/issues)
 [![GitHub contributors](https://img.shields.io/github/contributors/SuiteCRM/SuiteCRM-Core)](https://github.com/SuiteCRM/SuiteCRM-Core/graphs/contributors)

@@ -61,7 +61,10 @@ class EmailsViewCompose extends ViewEdit
         parent::__construct();
 
         $this->type = 'compose';
-        if (empty($_REQUEST['return_module'])) {
+        // Without return_module the view used to be loaded by AJAX into the SuiteCRM 7 compose modal, which
+        // brings its own header and JavaScript. Opened as a page (e.g. #/emails/compose in SuiteCRM 8), it
+        // needs them: without jQuery and SUGAR the form does not work.
+        if (empty($_REQUEST['return_module']) && $this->isFragmentRequest()) {
             $this->options['show_title'] = false;
             $this->options['show_header'] = false;
             $this->options['show_footer'] = false;
@@ -69,6 +72,21 @@ class EmailsViewCompose extends ViewEdit
             $this->options['show_subpanels'] = false;
             $this->options['show_search'] = false;
         }
+    }
+
+    /**
+     * Whether the view is loaded as a fragment (AJAX or popup) rather than as a page.
+     *
+     * @return bool
+     */
+    protected function isFragmentRequest(): bool
+    {
+        $requestedWith = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
+
+        return $requestedWith === 'xmlhttprequest'
+            || !empty($_REQUEST['in_popup'])
+            || !empty($_REQUEST['sugar_body_only'])
+            || !empty($_REQUEST['to_pdf']);
     }
 
     /**

@@ -243,9 +243,9 @@ class LanguageManager
 
         //great! now that we have loaded all of our vardefs.
         //let's go save them to the cache file.
-        if (!empty($loaded_mod_strings)) {
-            LanguageManager::saveCache($module, $lang, $loaded_mod_strings);
-        }
+        // A module without any label is cached too: without a cache file, every load would refresh it
+        // again, and each refresh compiles the Language extensions of all the modules.
+        LanguageManager::saveCache($module, $lang, $loaded_mod_strings);
     }
 
     public static function loadModuleLanguage($module, $lang, $refresh=false)

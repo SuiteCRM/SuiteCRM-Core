@@ -529,6 +529,9 @@ class SchedulersJob extends Basic
             set_error_handler(array($this, "errorHandler"), E_ALL & ~E_NOTICE);
             if (!is_callable($func)) {
                 $this->resolveJob(self::JOB_FAILURE, sprintf(translate('ERR_CALL', 'SchedulersJobs'), $func));
+                restore_error_handler();
+                $this->restoreJobUser();
+                return false;
             }
             $data = array($this);
             if (!empty($this->data)) {

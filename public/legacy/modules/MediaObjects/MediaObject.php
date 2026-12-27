@@ -57,6 +57,15 @@ class MediaObject extends Basic
     public $parent_id;
     public $parent_field;
 
+    public function __construct()
+    {
+        if (static::class === self::class) {
+            $this->disable_vardefs = true;
+        }
+
+        parent::__construct();
+    }
+
     /**
      * @param string $interface
      * @return bool

@@ -64,7 +64,7 @@ foreach ($GLOBALS['beanFiles'] as $bean => $file) {
             require $file;
         }
         $focus = new $bean();
-        if ($focus instanceof SugarBean) {
+        if ($focus instanceof SugarBean && !$focus->disable_vardefs) {
             $table_name = $focus->table_name;
             $empty = array();
             if (empty($_REQUEST ['silent'])) {

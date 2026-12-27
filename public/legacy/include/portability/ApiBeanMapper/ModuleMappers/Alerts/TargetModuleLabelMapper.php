@@ -80,16 +80,30 @@ class TargetModuleLabelMapper implements FieldMapperInterface
 
     protected function resolveModuleLabel(string $targetModule, array $beanList, array $app_list_strings): string
     {
-        if (empty($beanList) || empty($beanList[$targetModule]) || empty($app_list_strings)) {
+        if (empty($beanList) || empty($app_list_strings)) {
             return $targetModule;
         }
 
-        if (!empty($app_list_strings['moduleListSingular'][$targetModule])) {
-            return $app_list_strings['moduleListSingular'][$targetModule];
+        $moduleName = '';
+        if (!empty($beanList[$targetModule])) {
+            $moduleName = $targetModule;
+        } else {
+            $matchedModule = array_search($targetModule, $beanList, true);
+            if (is_string($matchedModule) && $matchedModule !== '') {
+                $moduleName = $matchedModule;
+            }
         }
 
-        if (!empty($app_list_strings['moduleList'][$targetModule])) {
-            return $app_list_strings['moduleList'][$targetModule];
+        if ($moduleName === '') {
+            return $targetModule;
+        }
+
+        if (!empty($app_list_strings['moduleListSingular'][$moduleName])) {
+            return $app_list_strings['moduleListSingular'][$moduleName];
+        }
+
+        if (!empty($app_list_strings['moduleList'][$moduleName])) {
+            return $app_list_strings['moduleList'][$moduleName];
         }
 
         return $targetModule;

@@ -8165,7 +8165,7 @@ eoq;
         $GLOBALS['log']->debug("Creating Sugar Folder for IE with id $guid");
         $folder = new SugarFolder();
         $folder->id = $guid;
-        $folder->new_with_id = true;
+        $folder->new_with_id = false;
         $folder->name = $this->name;
         $folder->has_child = 0;
         $folder->is_group = 1;

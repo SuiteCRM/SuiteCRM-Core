@@ -2530,6 +2530,13 @@ class InboundEmailTest extends SuitePHPUnitFrameworkTestCase
         //test for record ID to verify that record is saved
         self::assertTrue(isset($result));
         self::assertEquals(36, strlen((string) $result));
+
+        $folder = new SugarFolder();
+        self::assertTrue($folder->retrieve($result));
+        self::assertSame('test', $folder->name);
+        self::assertSame(1, (int) $folder->is_group);
+        $folder->clearSubscriptionsForFolder($result);
+        $folder->delete();
     }
 
     public function testgetMailboxes(): void

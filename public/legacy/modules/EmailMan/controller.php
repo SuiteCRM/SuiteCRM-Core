@@ -83,8 +83,12 @@ class EmailManController extends SugarController
 
         $focus->saveConfig();
 
-        if (!empty($_POST['campaignConfig'])) {
-            $submittedHosts = $_POST['web_to_lead_allowed_redirect_hosts-value'] ?? [];
+        $isCampaignConfig = !empty($_POST['campaignConfig']) || !empty($_GET['campaignConfig']);
+
+        if ($isCampaignConfig) {
+            $submittedHosts = $_POST['web_to_lead_allowed_redirect_hosts-value']
+                ?? $_GET['web_to_lead_allowed_redirect_hosts-value']
+                ?? [];
             $ignoredHosts = [];
             $configurator->config['web_to_lead_allowed_redirect_hosts'] = $configurator->parseRedirectHosts(is_array($submittedHosts) ? $submittedHosts : [], $ignoredHosts);
             $configurator->handleOverride();
@@ -96,7 +100,7 @@ class EmailManController extends SugarController
             }
         }
 
-        if (empty($_POST['campaignConfig'])) {
+        if (!$isCampaignConfig) {
             // save User defaults for emails
             $configurator->config['email_default_delete_attachments'] = (isset($_REQUEST['email_default_delete_attachments'])) ? true : false;
             $configurator->config['email_warning_notifications'] = (isset($_REQUEST['email_warning_notifications'])) ? true : false;

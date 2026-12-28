@@ -365,4 +365,74 @@ class MeetingTest extends SuitePHPUnitFrameworkTestCase
         $result = getMeetingTypeOptions($dictionary, $app_list_strings);
         self::assertIsArray($result);
     }
+
+    public function testMarkDeletedSoftDeletesRelatedRemindersAndAlerts(): void
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $meeting = BeanFactory::newBean('Meetings');
+        $meeting->name = 'Meeting with orphaned alert test';
+        $meeting->status = 'Planned';
+        $meeting->type = 'Sugar';
+        $meeting->duration_hours = 0;
+        $meeting->duration_minutes = 30;
+        $meeting->date_start = '2026-12-28 10:00:00';
+        $meeting->date_end = '2026-12-28 10:30:00';
+        $meeting->id = $meeting->save();
+
+        $reminder = BeanFactory::newBean('Reminders');
+        $reminder->popup = 1;
+        $reminder->timer_popup = 900;
+        $reminder->related_event_module = 'Meetings';
+        $reminder->related_event_module_id = $meeting->id;
+        $reminderId = $reminder->save();
+
+        $invitee = BeanFactory::newBean('Reminders_Invitees');
+        $invitee->reminder_id = $reminderId;
+        $invitee->related_invitee_module = 'Users';
+        $invitee->related_invitee_module_id = '1';
+        $inviteeId = $invitee->save();
+
+        $urlAlert = BeanFactory::newBean('Alerts');
+        $urlAlert->name = 'URL-linked meeting alert';
+        $urlAlert->target_module = 'Meeting';
+        $urlAlert->url_redirect = 'index.php?action=DetailView&module=Meetings&record=' . $meeting->id;
+        $urlAlert->assigned_user_id = '1';
+        $urlAlertId = $urlAlert->save();
+
+        $externalUrlAlert = BeanFactory::newBean('Alerts');
+        $externalUrlAlert->name = 'Integrated meeting alert linked via reminder_id';
+        $externalUrlAlert->target_module = 'Meeting';
+        $externalUrlAlert->url_redirect = 'https://meet.example.test/room/' . $meeting->id;
+        $externalUrlAlert->reminder_id = $reminderId;
+        $externalUrlAlert->assigned_user_id = 'other-user-id';
+        $externalUrlAlertId = $externalUrlAlert->save();
+
+        $unrelatedAlert = BeanFactory::newBean('Alerts');
+        $unrelatedAlert->name = 'Unrelated meeting alert';
+        $unrelatedAlert->target_module = 'Meeting';
+        $unrelatedAlert->url_redirect = 'index.php?action=DetailView&module=Meetings&record=' . create_guid();
+        $unrelatedAlert->assigned_user_id = '1';
+        $unrelatedAlertId = $unrelatedAlert->save();
+
+        try {
+            $meeting->mark_deleted($meeting->id);
+
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM reminders WHERE id = '" . $db->quote($reminderId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM reminders_invitees WHERE id = '" . $db->quote($inviteeId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($urlAlertId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($externalUrlAlertId) . "'"));
+            self::assertSame(0, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($unrelatedAlertId) . "'"));
+        } finally {
+            $db->query("DELETE FROM reminders_invitees WHERE id = '" . $db->quote($inviteeId) . "'");
+            $db->query("DELETE FROM reminders WHERE id = '" . $db->quote($reminderId) . "'");
+            $db->query(
+                "DELETE FROM alerts WHERE id IN ('"
+                . $db->quote($urlAlertId) . "', '"
+                . $db->quote($externalUrlAlertId) . "', '"
+                . $db->quote($unrelatedAlertId) . "')"
+            );
+            $db->query("DELETE FROM meetings WHERE id = '" . $db->quote($meeting->id) . "'");
+        }
+    }
 }

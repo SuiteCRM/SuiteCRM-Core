@@ -514,6 +514,10 @@ class CalendarUtils
             $db->query("UPDATE {$bean->rel_users_table} SET deleted = 1, date_modified = '{$date_modified}' WHERE {$lower_name}_id = '{$id}'");
             $db->query("UPDATE {$bean->rel_contacts_table} SET deleted = 1, date_modified = '{$date_modified}' WHERE {$lower_name}_id = '{$id}'");
             $db->query("UPDATE {$bean->rel_leads_table} SET deleted = 1, date_modified = '{$date_modified}' WHERE {$lower_name}_id = '{$id}'");
+            if (in_array($bean->module_dir, ['Calls', 'Meetings'], true)) {
+                require_once("modules/Reminders/Reminder.php");
+                Reminder::deleteEventRemindersAndAlerts($bean->module_dir, (string) $id);
+            }
         }
         vCal::cache_sugar_vcal($GLOBALS['current_user']);
     }

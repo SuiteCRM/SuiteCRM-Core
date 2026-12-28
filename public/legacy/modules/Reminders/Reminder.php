@@ -464,6 +464,69 @@ class Reminder extends Basic
         return 'index.php?action=DetailView&module=' . $module . '&record=' . $record_id;
     }
 
+    /**
+     * Soft-delete reminders, reminder invitees, and alerts associated with a deleted Call or Meeting.
+     *
+     * @param string $eventModule Event module name (e.g. 'Calls', 'Meetings')
+     * @param string $eventModuleId Event record GUID
+     */
+    public static function deleteEventRemindersAndAlerts(string $eventModule, string $eventModuleId): void
+    {
+        if (empty($eventModule) || empty($eventModuleId)) {
+            return;
+        }
+
+        $db = DBManagerFactory::getInstance();
+        $quotedModule = $db->quote($eventModule);
+        $quotedEventId = $db->quote($eventModuleId);
+
+        $dateModifiedSql = '';
+        if (isset($GLOBALS['timedate']) && method_exists($GLOBALS['timedate'], 'nowDb')) {
+            $dateModifiedSql = ", date_modified = '" . $db->quote($GLOBALS['timedate']->nowDb()) . "'";
+        }
+
+        $reminderIds = [];
+        $result = $db->query(
+            "SELECT id FROM reminders WHERE deleted = 0 AND related_event_module = '{$quotedModule}' AND related_event_module_id = '{$quotedEventId}'"
+        );
+        if ($result) {
+            while ($row = $db->fetchByAssoc($result)) {
+                if (!empty($row['id'])) {
+                    $reminderIds[] = (string) $row['id'];
+                }
+            }
+        }
+
+        $reminderIdList = '';
+        if (!empty($reminderIds)) {
+            $quotedReminderIds = array_map(
+                static fn (string $reminderId): string => "'" . $db->quote($reminderId) . "'",
+                $reminderIds
+            );
+            $reminderIdList = implode(', ', $quotedReminderIds);
+
+            $db->query(
+                "UPDATE reminders_invitees SET deleted = 1{$dateModifiedSql} WHERE deleted = 0 AND reminder_id IN ({$reminderIdList})"
+            );
+            $db->query(
+                "UPDATE reminders SET deleted = 1{$dateModifiedSql} WHERE deleted = 0 AND id IN ({$reminderIdList})"
+            );
+        }
+
+        $quotedUrl = $db->quote(self::makeAlertURL($eventModule, $eventModuleId));
+        $conditions = ["url_redirect = '{$quotedUrl}'"];
+        if ($reminderIdList !== '') {
+            $conditions[] = "reminder_id IN ({$reminderIdList})";
+        }
+        $whereClause = implode(' OR ', $conditions);
+
+        $db->query(
+            "UPDATE alerts SET deleted = 1{$dateModifiedSql} WHERE deleted = 0 AND ({$whereClause})"
+        );
+
+        unset(self::$remindersData[$eventModule][$eventModuleId], $_SESSION['alerts_output']);
+    }
+
     public static function unQuoteTime($timestr)
     {
         $ret = '';

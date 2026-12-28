@@ -906,5 +906,8 @@ class Call extends SugarBean
         CalendarUtils::correctRecurrences($this, $id);
 
         parent::mark_deleted($id);
+
+        require_once("modules/Reminders/Reminder.php");
+        Reminder::deleteEventRemindersAndAlerts('Calls', (string) $id);
     }
 }

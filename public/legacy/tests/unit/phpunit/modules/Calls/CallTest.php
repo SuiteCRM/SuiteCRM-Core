@@ -284,4 +284,68 @@ class CallTest extends SuitePHPUnitFrameworkTestCase
         $result = BeanFactory::newBean('Calls')->getDefaultStatus();
         self::assertEquals('Planned', $result);
     }
+
+    public function testMarkDeletedSoftDeletesRelatedRemindersAndAlerts(): void
+    {
+        $db = DBManagerFactory::getInstance();
+
+        $call = BeanFactory::newBean('Calls');
+        $call->name = 'Call with orphaned alert test';
+        $call->id = $call->save();
+
+        $reminder = BeanFactory::newBean('Reminders');
+        $reminder->popup = 1;
+        $reminder->timer_popup = 900;
+        $reminder->related_event_module = 'Calls';
+        $reminder->related_event_module_id = $call->id;
+        $reminderId = $reminder->save();
+
+        $invitee = BeanFactory::newBean('Reminders_Invitees');
+        $invitee->reminder_id = $reminderId;
+        $invitee->related_invitee_module = 'Users';
+        $invitee->related_invitee_module_id = '1';
+        $inviteeId = $invitee->save();
+
+        $urlAlert = BeanFactory::newBean('Alerts');
+        $urlAlert->name = 'URL-linked call alert';
+        $urlAlert->target_module = 'Call';
+        $urlAlert->url_redirect = 'index.php?action=DetailView&module=Calls&record=' . $call->id;
+        $urlAlert->assigned_user_id = '1';
+        $urlAlertId = $urlAlert->save();
+
+        $reminderAlert = BeanFactory::newBean('Alerts');
+        $reminderAlert->name = 'Reminder-linked call alert for another user';
+        $reminderAlert->target_module = 'Call';
+        $reminderAlert->url_redirect = 'https://example.test/call/' . $call->id;
+        $reminderAlert->reminder_id = $reminderId;
+        $reminderAlert->assigned_user_id = 'other-user-id';
+        $reminderAlertId = $reminderAlert->save();
+
+        $unrelatedAlert = BeanFactory::newBean('Alerts');
+        $unrelatedAlert->name = 'Unrelated call alert';
+        $unrelatedAlert->target_module = 'Call';
+        $unrelatedAlert->url_redirect = 'index.php?action=DetailView&module=Calls&record=' . create_guid();
+        $unrelatedAlert->assigned_user_id = '1';
+        $unrelatedAlertId = $unrelatedAlert->save();
+
+        try {
+            $call->mark_deleted($call->id);
+
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM reminders WHERE id = '" . $db->quote($reminderId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM reminders_invitees WHERE id = '" . $db->quote($inviteeId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($urlAlertId) . "'"));
+            self::assertSame(1, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($reminderAlertId) . "'"));
+            self::assertSame(0, (int) $db->getOne("SELECT deleted FROM alerts WHERE id = '" . $db->quote($unrelatedAlertId) . "'"));
+        } finally {
+            $db->query("DELETE FROM reminders_invitees WHERE id = '" . $db->quote($inviteeId) . "'");
+            $db->query("DELETE FROM reminders WHERE id = '" . $db->quote($reminderId) . "'");
+            $db->query(
+                "DELETE FROM alerts WHERE id IN ('"
+                . $db->quote($urlAlertId) . "', '"
+                . $db->quote($reminderAlertId) . "', '"
+                . $db->quote($unrelatedAlertId) . "')"
+            );
+            $db->query("DELETE FROM calls WHERE id = '" . $db->quote($call->id) . "'");
+        }
+    }
 }

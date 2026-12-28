@@ -344,6 +344,9 @@ class Meeting extends SugarBean
 
         parent::mark_deleted($id);
 
+        require_once("modules/Reminders/Reminder.php");
+        Reminder::deleteEventRemindersAndAlerts('Meetings', (string) $id);
+
         if ($this->update_vcal) {
             vCal::cache_sugar_vcal($current_user);
         }

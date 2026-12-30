@@ -1108,6 +1108,7 @@ RedirectMatch 403 {$ignoreCase}/+composer\.json
 RedirectMatch 403 {$ignoreCase}/+composer\.lock
 RedirectMatch 403 {$ignoreCase}/+upload
 RedirectMatch 403 {$ignoreCase}/+custom/+blowfish
+RedirectMatch 403 {$ignoreCase}/+custom/+backup(?:/|\$)
 RedirectMatch 403 {$ignoreCase}/+cache/+diagnostic
 RedirectMatch 403 {$ignoreCase}/+files\.md5\$
 
@@ -1335,6 +1336,7 @@ function handleWebConfig()
         array('1'=>'emailmandelivery.php' ,'2'=>'index.php'),
         array('1'=>'cron.php' ,'2'=>'index.php'),
         array('1'=> $sugar_config['upload_dir'].'.*' ,'2'=>'index.php'),
+        array('1'=>'^custom/backup(/.*)?$' ,'2'=>'index.php'),
     );
 
 

@@ -198,13 +198,11 @@ class AccountsNewByMonth extends LegacyHandler implements StatisticsProviderInte
         $currentDate = date('Y-m-d');
 
         $nextMonth = date('Y-m-d', strtotime($currentDate . ' first day of next month'));
-        $lastYear = date('Y-m-d', strtotime($nextMonth . ' -1 year'));
-
-        $startDate = date('Y-m-d', strtotime($lastYear . ' -1 day'));
+        $startDate = date('Y-m-d', strtotime($nextMonth . ' -1 year'));
         $endDate = date('Y-m-d', strtotime($currentDate . ' +1 day'));
 
         $query['select'] = "SELECT COUNT(accounts.name) as value, CONCAT(EXTRACT(YEAR FROM accounts.date_entered), '-', LPAD(EXTRACT(MONTH FROM accounts.date_entered), 2, '0')) as yearmonth";
-        $query['where'] .= " AND accounts.date_entered > '$startDate' AND accounts.date_entered < '$endDate' ";
+        $query['where'] .= " AND accounts.date_entered >= '$startDate' AND accounts.date_entered < '$endDate' ";
         $query['order_by'] = '';
         $query['group_by'] = "GROUP BY yearmonth";
 

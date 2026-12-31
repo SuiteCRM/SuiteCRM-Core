@@ -49,9 +49,7 @@ export class DataTypeSeriesMapper implements SeriesVisitor {
             return;
         }
 
-        // Convert from user format to internal format before parsing to handle custom separators
-        const internalValue = this.formatter.toInternalFormat(dataType, item.value.toString());
-        const numberValue = parseFloat(internalValue.toString());
+        const numberValue = this.parseValue(dataType, item.value.toString());
 
         if (!isFinite(numberValue)) {
             return;
@@ -66,5 +64,24 @@ export class DataTypeSeriesMapper implements SeriesVisitor {
 
     }
 
+    /**
+     * Parse series value
+     *
+     * Values come from the database in system format, e.g. 1234.500000. These must not go through the
+     * user format conversion, as it removes the decimal point when the user's 1000s separator is "."
+     *
+     * @param {string} dataType of the series
+     * @param {string} value to parse
+     * @returns {number} parsed value
+     */
+    protected parseValue(dataType: string, value: string): number {
+        const isSystemFormat = value.trim() !== '' && isFinite(Number(value));
+
+        if (isSystemFormat) {
+            return parseFloat(value);
+        }
+
+        return parseFloat(this.formatter.toInternalFormat(dataType, value).toString());
+    }
 
 }

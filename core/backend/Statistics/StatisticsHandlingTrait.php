@@ -205,6 +205,10 @@ trait StatisticsHandlingTrait
                 }
             }
 
+            if (!isset($seriesMap[$groupingFieldValue]['items'][$nameFieldValue])) {
+                continue;
+            }
+
             $seriesMap[$groupingFieldValue]['items'][$nameFieldValue]->value = $valueFieldValue;
         }
 
